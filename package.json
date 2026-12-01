@@ -3,12 +3,6 @@
     "version": "2.4.0",
     "description": "A plugin for the Nera static site generator that builds a JSON search index and provides a client-side search script.",
     "main": "index.js",
-    "scripts": {
-        "publish-template": "node ./bin/publish-template.js",
-        "lint": "eslint .",
-        "test": "vitest",
-        "prepare": "husky"
-    },
     "type": "module",
     "exports": {
         ".": "./index.js"
@@ -16,22 +10,27 @@
     "bin": {
         "nera-search": "bin/publish-template.js"
     },
+    "scripts": {
+        "publish-template": "node ./bin/publish-template.js",
+        "lint": "nera-stan",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "prepare": "husky"
+    },
     "files": [
         "bin",
         "config",
-        "views",
         "index.js",
+        "views",
         "CHANGELOG.md"
     ],
     "keywords": [
         "nera",
         "nera-plugin",
-        "plugin",
+        "static-site-generator",
         "search",
-        "static-site",
         "client-side-search",
         "search-index",
-        "lunr",
         "json"
     ],
     "author": "Michael Becker",
@@ -47,18 +46,27 @@
     "publishConfig": {
         "access": "public"
     },
-    "dependencies": {
-        "@nera-static/plugin-utils": "^1.5.0"
-    },
+    "sideEffects": false,
     "engines": {
-        "node": ">=20.0.0"
+        "node": ">=22.12.0"
+    },
+    "dependencies": {
+        "@nera-static/plugin-utils": "^1.10.0"
     },
     "devDependencies": {
-        "eslint": "^10.8.0",
+        "@nera-static/core": "^4.20.0",
+        "@nera-static/stan": "^1.2.0",
+        "@nera-static/test-utils": "^1.1.0",
         "happy-dom": "^21.0.3",
         "husky": "^9.1.7",
         "pug": "^3.0.3",
         "vitest": "^5.0.3"
     },
-    "sideEffects": false
+    "nera-stan": {
+        "skip": {
+            "structure/plugin-tree": "temporary: src/ arrives with the refactor step of the migration",
+            "structure/readme-outline": "temporary: the README moves to the canonical outline in the release step of the migration",
+            "nera/test-no-chdir": "temporary: the hook tests move to useSiteCwd with the refactor step of the migration"
+        }
+    }
 }

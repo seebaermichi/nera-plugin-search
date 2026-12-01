@@ -1,23 +1,25 @@
 import { describe, it, expect } from 'vitest'
-import path from 'path'
-import fs from 'fs'
+import path from 'node:path'
+import fs from 'node:fs'
 import pug from 'pug'
 import { Window } from 'happy-dom'
+
+const ROOT = path.resolve(import.meta.dirname, '..')
 
 // The shipped client is a plain browser script, not a module. It is run with
 // `document`, `fetch` and `DOMParser` passed in as parameters so each test gets its own
 // window and its own request log, instead of sharing one global document.
 const clientSource = fs.readFileSync(
-    path.resolve('views/search.js'),
-    'utf-8'
+    path.join(ROOT, 'views/search.js'),
+    'utf-8',
 )
 
 const renderTemplate = (locals) =>
-    pug.renderFile(path.resolve('views/search.pug'), locals)
+    pug.renderFile(path.join(ROOT, 'views/search.pug'), locals)
 
 const index = [
     { title: 'Getting started', href: '/start', content: 'Install Nera first' },
-    { title: 'Erste Schritte', href: '/de/start', content: 'Zuerst Nera einrichten' }
+    { title: 'Erste Schritte', href: '/de/start', content: 'Zuerst Nera einrichten' },
 ]
 
 const runClient = async (html, entries = index) => {
@@ -35,12 +37,12 @@ const runClient = async (html, entries = index) => {
     new Function('document', 'fetch', 'DOMParser', clientSource)(
         document,
         fetchStub,
-        window.DOMParser
+        window.DOMParser,
     )
     document.dispatchEvent(new window.Event('DOMContentLoaded'))
 
     // Let the fetch chain settle before anything is asserted.
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await new Promise((resolve) => setTimeout(resolve, 0))
 
     return { window, document, requested }
 }
@@ -60,7 +62,7 @@ const markup = (attributes = '') => `
 describe('shipped search.js client', () => {
     it('loads the index URL the template passed in', async () => {
         const { requested } = await runClient(
-            markup('data-search-index="/search-index.de.json"')
+            markup('data-search-index="/search-index.de.json"'),
         )
 
         expect(requested).toEqual(['/search-index.de.json'])
@@ -92,7 +94,7 @@ describe('shipped search.js client', () => {
         type(document, '')
 
         expect(
-            document.querySelector('[data-search__results]').innerHTML
+            document.querySelector('[data-search__results]').innerHTML,
         ).toBe('')
     })
 
@@ -148,7 +150,7 @@ describe('shipped search.js client', () => {
             '<li class="search__item"> ' +
             '<a class="search__link" href="/start">Getting started</a> ' +
             '<p class="search__description">...<span class="search__highlight">Install</span> Nera first...</p> ' +
-            '</li>'
+            '</li>',
         )
     })
 
@@ -161,13 +163,13 @@ describe('shipped search.js client', () => {
         type(document, 'highlight')
 
         expect(
-            document.querySelectorAll('[data-search__results] .search__item')
+            document.querySelectorAll('[data-search__results] .search__item'),
         ).toHaveLength(0)
     })
 
     it('skips an input whose results list does not exist', async () => {
         const { requested } = await runClient(
-            '<input data-search-input data-results="[data-missing]">'
+            '<input data-search-input data-results="[data-missing]">',
         )
 
         expect(requested).toEqual([])
@@ -182,7 +184,7 @@ const emptyStates = (document) => document.querySelectorAll('.search__empty')
 describe('no-results message', () => {
     it('shows one .search__empty with the attribute text after the list', async () => {
         const { document } = await runClient(
-            markup('data-search-empty="Keine Treffer"')
+            markup('data-search-empty="Keine Treffer"'),
         )
 
         type(document, 'zzz')
@@ -193,7 +195,7 @@ describe('no-results message', () => {
         expect(states[0].hidden).toBe(false)
         expect(states[0].textContent).toBe('Keine Treffer')
         expect(
-            document.querySelector('[data-search__results]').nextElementSibling
+            document.querySelector('[data-search__results]').nextElementSibling,
         ).toBe(states[0])
         expect(resultItems(document)).toHaveLength(0)
     })
@@ -221,7 +223,7 @@ describe('no-results message', () => {
 
     it('clears its text when hidden by a match or an empty query', async () => {
         const { document } = await runClient(
-            markup('data-search-empty="Keine Treffer"')
+            markup('data-search-empty="Keine Treffer"'),
         )
         const state = () => emptyStates(document)[0]
 
@@ -273,13 +275,13 @@ describe('no-results message', () => {
         type(document, 'zzz')
 
         expect(
-            document.querySelector('[data-search__results]').innerHTML
+            document.querySelector('[data-search__results]').innerHTML,
         ).toBe('')
     })
 
     it('sets the text as text, not as HTML', async () => {
         const { document } = await runClient(
-            markup('data-search-empty="&lt;b&gt;none&lt;/b&gt;"')
+            markup('data-search-empty="&lt;b&gt;none&lt;/b&gt;"'),
         )
 
         type(document, 'zzz')
@@ -307,14 +309,14 @@ describe('no-results message', () => {
 
 describe('query and index text are literal', () => {
     const highlights = (document) => [
-        ...document.querySelectorAll('[data-search__results] .search__highlight')
+        ...document.querySelectorAll('[data-search__results] .search__highlight'),
     ].map((node) => node.textContent)
 
     for (const char of ['(', '[', '*', '+', '?', '.', '\\', '$', '|']) {
         it(`highlights ${char} literally and keeps responding`, async () => {
             const { document } = await runClient(markup(), [
                 { title: 'Syntax', href: '/syntax', content: `a ${char} b` },
-                ...index
+                ...index,
             ])
 
             expect(() => type(document, char)).not.toThrow()
@@ -324,7 +326,7 @@ describe('query and index text are literal', () => {
             type(document, 'install')
             expect(resultItems(document)).toHaveLength(1)
             expect(
-                document.querySelector('.search__link').getAttribute('href')
+                document.querySelector('.search__link').getAttribute('href'),
             ).toBe('/start')
         })
     }
@@ -334,7 +336,7 @@ describe('query and index text are literal', () => {
             title: 'A <b> & "C"',
             href: '/a"b',
             excerpt: 'x < y <img src=x>',
-            content: 'needle'
+            content: 'needle',
         }])
 
         type(document, 'needle')
@@ -354,7 +356,7 @@ describe('query and index text are literal', () => {
             title: 'T',
             href: '/t',
             description: '<i>raw</i>',
-            content: 'needle'
+            content: 'needle',
         }])
 
         type(document, 'needle')
@@ -370,14 +372,14 @@ describe('query and index text are literal', () => {
         const { document } = await runClient(markup(), [{
             title: 'T',
             href: '/t',
-            content: 'It&#39;s: find (pages) &amp; things. Say &quot;hi&quot; &lt;b&gt;'
+            content: 'It&#39;s: find (pages) &amp; things. Say &quot;hi&quot; &lt;b&gt;',
         }])
 
         type(document, 'pages')
 
         const desc = document.querySelector('.search__description')
         expect(desc.textContent).toBe(
-            '...It\'s: find (pages) & things. Say "hi" <b>...'
+            '...It\'s: find (pages) & things. Say "hi" <b>...',
         )
         expect(desc.querySelector('b')).toBe(null)
         expect(highlights(document)).toEqual(['pages'])
@@ -387,7 +389,7 @@ describe('query and index text are literal', () => {
         const { document } = await runClient(markup(), [{
             title: 'T',
             href: '/t',
-            content: 'salt &amp; pepper'
+            content: 'salt &amp; pepper',
         }])
 
         type(document, '&')
@@ -397,7 +399,7 @@ describe('query and index text are literal', () => {
         expect(desc.textContent).toBe('...salt & pepper...')
         // Escaping before the split would leave `&amp;` as visible text.
         expect(desc.innerHTML).toContain(
-            '<span class="search__highlight">&amp;</span>'
+            '<span class="search__highlight">&amp;</span>',
         )
         expect(desc.innerHTML).not.toContain('&amp;amp;')
     })
@@ -406,7 +408,7 @@ describe('query and index text are literal', () => {
         const { document } = await runClient(markup(), [{
             title: 'T',
             href: '/t',
-            content: 'salt &amp; pepper'
+            content: 'salt &amp; pepper',
         }])
 
         type(document, 'amp')
@@ -419,7 +421,7 @@ describe('query and index text are literal', () => {
         const { document } = await runClient(markup(), [{
             title: 'T',
             href: '/t',
-            content: '<p>x &amp; <em>needle</em></p> <script>alert(1)</script>'
+            content: '<p>x &amp; <em>needle</em></p> <script>alert(1)</script>',
         }])
 
         type(document, 'needle')
@@ -435,7 +437,7 @@ describe('query and index text are literal', () => {
         const { document } = await runClient(markup(), [{
             title: 'T',
             href: '/t',
-            content: '<p>a</p><p>b</p>\n<ul><li>needle</li></ul>'
+            content: '<p>a</p><p>b</p>\n<ul><li>needle</li></ul>',
         }])
 
         type(document, 'needle')
@@ -448,7 +450,7 @@ describe('query and index text are literal', () => {
         const { document } = await runClient(markup(), [{
             title: 'T',
             href: '/t',
-            content: '<p>a</p><p>b</p>'
+            content: '<p>a</p><p>b</p>',
         }])
 
         type(document, 'ab')
@@ -464,7 +466,7 @@ describe('query and index text are literal', () => {
         const { document } = await runClient(markup(), [{
             title: 'T',
             href: '/t',
-            content: 'salt  &amp;\npepper &lt;b&gt;'
+            content: 'salt  &amp;\npepper &lt;b&gt;',
         }])
 
         type(document, 'salt')
@@ -480,7 +482,7 @@ describe('query and index text are literal', () => {
         const { document } = await runClient(markup(), [{
             title: 'T',
             href: '/t',
-            content: '<em>needle</em>'
+            content: '<em>needle</em>',
         }])
 
         type(document, 'em')
@@ -492,7 +494,7 @@ describe('query and index text are literal', () => {
 describe('shipped search.pug template', () => {
     it('passes app.searchIndexPath to the client', () => {
         const html = renderTemplate({
-            app: { searchIndexPath: '/custom-index.json' }
+            app: { searchIndexPath: '/custom-index.json' },
         })
 
         expect(html).toContain('data-search-index="/custom-index.json"')
@@ -501,7 +503,7 @@ describe('shipped search.pug template', () => {
     it('prefers the page language index over the site-wide one', () => {
         const html = renderTemplate({
             app: { searchIndexPath: '/search-index.json' },
-            meta: { searchIndexPath: '/search-index.de.json' }
+            meta: { searchIndexPath: '/search-index.de.json' },
         })
 
         expect(html).toContain('data-search-index="/search-index.de.json"')
@@ -510,7 +512,7 @@ describe('shipped search.pug template', () => {
     it('falls back to app.searchIndexPath when the page has none', () => {
         const html = renderTemplate({
             app: { searchIndexPath: '/search-index.json' },
-            meta: { title: 'Search' }
+            meta: { title: 'Search' },
         })
 
         expect(html).toContain('data-search-index="/search-index.json"')
@@ -572,7 +574,7 @@ describe('shipped search.pug template', () => {
     it('names the input from t(\'search_label\')', () => {
         const html = renderTemplate({
             app: {},
-            t: coreT({ search_label: 'Suche' })
+            t: coreT({ search_label: 'Suche' }),
         })
 
         expect(html).toContain('aria-label="Suche"')
@@ -582,7 +584,7 @@ describe('shipped search.pug template', () => {
     it('translates the title and placeholder through t()', () => {
         const html = renderTemplate({
             app: {},
-            t: coreT({ search_title: 'Suche', search_placeholder: 'Suchen …' })
+            t: coreT({ search_title: 'Suche', search_placeholder: 'Suchen …' }),
         })
 
         expect(html).toContain('<h1 class="search__title">Suche</h1>')
@@ -601,7 +603,7 @@ describe('shipped search.pug template', () => {
     it('keeps every other input attribute', () => {
         const { document } = new Window()
         document.body.innerHTML = renderTemplate({
-            app: { searchIndexPath: '/search-index.json' }
+            app: { searchIndexPath: '/search-index.json' },
         })
         const input = document.querySelector('input.search__input')
 
@@ -635,7 +637,7 @@ describe('shipped search.pug template', () => {
         for (const locals of [
             {},
             { app: {} },
-            { app: { searchIncludeScript: true } }
+            { app: { searchIncludeScript: true } },
         ]) {
             const html = renderTemplate(locals)
 
@@ -660,7 +662,7 @@ describe('shipped search.pug template', () => {
             .toContain('data-search-empty="No results"')
         expect(renderTemplate({
             app: {},
-            t: coreT({ search_no_results: 'Keine Treffer' })
+            t: coreT({ search_no_results: 'Keine Treffer' }),
         })).toContain('data-search-empty="Keine Treffer"')
     })
 
@@ -670,19 +672,19 @@ describe('shipped search.pug template', () => {
     // difference is the additive `data-search-empty` attribute of 2.4.0.
     it('renders like 2.3.1 plus data-search-empty without the option', () => {
         const released = fs.readFileSync(
-            path.resolve('test/fixtures/search-2.3.1.html'),
-            'utf-8'
+            path.join(ROOT, 'test/fixtures/search-2.3.1.html'),
+            'utf-8',
         )
         const resultsAttribute = 'data-results="[data-search__results]"'
         expect(released).toContain(resultsAttribute)
         const expected = released.replace(
             resultsAttribute,
-            `${resultsAttribute} data-search-empty="No results"`
+            `${resultsAttribute} data-search-empty="No results"`,
         )
 
         expect(renderTemplate({ app: {} })).toBe(expected)
         expect(renderTemplate({ app: { searchIncludeScript: true } })).toBe(
-            expected
+            expected,
         )
     })
 })

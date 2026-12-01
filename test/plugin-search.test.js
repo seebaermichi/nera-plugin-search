@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import path from 'path'
-import fs from 'fs'
-import os from 'os'
+import path from 'node:path'
+import fs from 'node:fs'
+import os from 'node:os'
 import { getAppData, getMetaData } from '../index.js'
 
 let cwd
@@ -15,10 +15,10 @@ const pagesData = [
             title: 'Search Page',
             href: '/search',
             excerpt: 'Test description',
-            layout: 'pages/default.pug'
+            layout: 'pages/default.pug',
         },
-        content: '<p>This is the <em>main</em> content</p>'
-    }
+        content: '<p>This is the <em>main</em> content</p>',
+    },
 ]
 
 const readIndex = (file = 'search-index.json') =>
@@ -74,8 +74,8 @@ describe('plugin-search getAppData()', () => {
         getAppData({
             app,
             pagesData: [
-                { ...pagesData[0], meta: { ...pagesData[0].meta, title: 'New' } }
-            ]
+                { ...pagesData[0], meta: { ...pagesData[0].meta, title: 'New' } },
+            ],
         })
         expect(fs.statSync(file).mtimeMs).not.toBe(before)
         expect(readIndex()[0].title).toBe('New')
@@ -97,7 +97,7 @@ describe('plugin-search getAppData()', () => {
         const app = {
             lang: 'en',
             translations: { en: { greeting: 'Hello' } },
-            folders: { assets: './assets' }
+            folders: { assets: './assets' },
         }
 
         const result = getAppData({ app, pagesData })
@@ -105,7 +105,7 @@ describe('plugin-search getAppData()', () => {
         expect({ ...result, added: true }).toMatchObject({
             lang: 'en',
             translations: { en: { greeting: 'Hello' } },
-            added: true
+            added: true,
         })
     })
 
@@ -137,7 +137,7 @@ describe('plugin-search getAppData()', () => {
 
         const result = getAppData({
             app: { folders: { assets: './assets' } },
-            pagesData
+            pagesData,
         })
 
         expect(readIndex('custom-index.json')[0].title).toBe('Search Page')
@@ -150,7 +150,7 @@ describe('plugin-search getAppData()', () => {
         getAppData({ app: { folders: { assets: './assets' } }, pagesData })
 
         expect(readIndex()[0].content).toBe(
-            '<p>This is the <em>main</em> content</p>'
+            '<p>This is the <em>main</em> content</p>',
         )
     })
 
@@ -166,12 +166,12 @@ describe('plugin-search getAppData()', () => {
             '<div data-search-ignore="">outer <div>inner</div> tail</div>',
             '<img src="x.png" data-search-ignore alt="Logo">',
             '<p data-search-ignored-not>kept</p>',
-            '<p>After</p>'
+            '<p>After</p>',
         ].join('\n')
 
         getAppData({
             app: { folders: { assets: './assets' } },
-            pagesData: [{ ...pagesData[0], content }]
+            pagesData: [{ ...pagesData[0], content }],
         })
 
         expect(readIndex()[0].content).toBe('Before npm install kept After')
@@ -184,8 +184,8 @@ describe('plugin-search getAppData()', () => {
             app: { folders: { assets: './assets' } },
             pagesData: [{
                 ...pagesData[0],
-                content: '<p>Text</p><span data-search-ignore>Copy</span>'
-            }]
+                content: '<p>Text</p><span data-search-ignore>Copy</span>',
+            }],
         })
 
         expect(readIndex()[0].content).toBe('<p>Text</p>')
@@ -196,8 +196,8 @@ describe('plugin-search getAppData()', () => {
             app: { folders: { assets: './assets' } },
             pagesData: [{
                 ...pagesData[0],
-                content: '<p>Text</p><div data-search-ignore>Copy <p>more</p>'
-            }]
+                content: '<p>Text</p><div data-search-ignore>Copy <p>more</p>',
+            }],
         })
 
         expect(readIndex()[0].content).toBe('Text')
@@ -206,7 +206,7 @@ describe('plugin-search getAppData()', () => {
     it('exposes the single index under the default language too', () => {
         const result = getAppData({
             app: { lang: 'en', folders: { assets: './assets' } },
-            pagesData
+            pagesData,
         })
 
         expect(result.searchIndexPaths).toEqual({ en: '/search-index.json' })
@@ -238,14 +238,14 @@ describe('plugin-search show_title', () => {
         getAppData({ app, pagesData })
         const before = fs.readFileSync(
             path.join(cwd, 'assets/search-index.json'),
-            'utf-8'
+            'utf-8',
         )
 
         writeConfig('show_title: false\n')
         getAppData({ app, pagesData })
 
         expect(
-            fs.readFileSync(path.join(cwd, 'assets/search-index.json'), 'utf-8')
+            fs.readFileSync(path.join(cwd, 'assets/search-index.json'), 'utf-8'),
         ).toBe(before)
     })
 })
@@ -281,14 +281,14 @@ describe('plugin-search include_script', () => {
         getAppData({ app, pagesData })
         const before = fs.readFileSync(
             path.join(cwd, 'assets/search-index.json'),
-            'utf-8'
+            'utf-8',
         )
 
         writeConfig('include_script: false\n')
         getAppData({ app, pagesData })
 
         expect(
-            fs.readFileSync(path.join(cwd, 'assets/search-index.json'), 'utf-8')
+            fs.readFileSync(path.join(cwd, 'assets/search-index.json'), 'utf-8'),
         ).toBe(before)
     })
 })
@@ -300,13 +300,13 @@ describe('plugin-search include_script', () => {
 describe('plugin-search skips pages the generator will not render', () => {
     const draft = {
         meta: { title: 'Unpublished draft', href: '/draft' },
-        content: '<p>Confidential until launch</p>'
+        content: '<p>Confidential until launch</p>',
     }
 
     it('omits a page without layout from the index', () => {
         getAppData({
             app: { folders: { assets: './assets' } },
-            pagesData: [...pagesData, draft]
+            pagesData: [...pagesData, draft],
         })
 
         const json = readIndex()
@@ -317,11 +317,11 @@ describe('plugin-search skips pages the generator will not render', () => {
     it('does not publish the body text of a layout-less page', () => {
         getAppData({
             app: { folders: { assets: './assets' } },
-            pagesData: [...pagesData, draft]
+            pagesData: [...pagesData, draft],
         })
 
         expect(fs.readFileSync(
-            path.join(cwd, 'assets/search-index.json'), 'utf-8'
+            path.join(cwd, 'assets/search-index.json'), 'utf-8',
         )).not.toContain('Confidential')
     })
 
@@ -330,8 +330,8 @@ describe('plugin-search skips pages the generator will not render', () => {
             app: { folders: { assets: './assets' } },
             pagesData: [
                 ...pagesData,
-                { meta: { title: 'Empty', href: '/e', layout: '' }, content: '' }
-            ]
+                { meta: { title: 'Empty', href: '/e', layout: '' }, content: '' },
+            ],
         })
 
         expect(readIndex()).toHaveLength(1)
@@ -344,12 +344,12 @@ describe('plugin-search skips pages the generator will not render', () => {
             app: { lang: 'en', folders: { assets: './assets' } },
             pagesData: [
                 ...pagesData,
-                { meta: { title: 'Entwurf', href: '/de/e', lang: 'de' }, content: '' }
-            ]
+                { meta: { title: 'Entwurf', href: '/de/e', lang: 'de' }, content: '' },
+            ],
         })
 
         expect(fs.readdirSync(path.join(cwd, 'assets'))).toEqual([
-            'search-index.json'
+            'search-index.json',
         ])
         expect(result.searchIndexPaths).toEqual({ en: '/search-index.json' })
     })
@@ -359,7 +359,7 @@ describe('plugin-search skips pages the generator will not render', () => {
 
         const result = getMetaData({
             app: { lang: 'en', folders: { assets: './assets' } },
-            pagesData: [...pagesData, draft]
+            pagesData: [...pagesData, draft],
         })
 
         expect(result).toHaveLength(2)
@@ -374,21 +374,21 @@ const layout = 'pages/default.pug'
 const multilingualPages = [
     {
         meta: { title: 'Getting started', href: '/start', lang: 'en', layout },
-        content: '<p>Install Nera</p>'
+        content: '<p>Install Nera</p>',
     },
     {
         meta: { title: 'Erste Schritte', href: '/de/start', lang: 'de', layout },
-        content: '<p>Nera einrichten</p>'
+        content: '<p>Nera einrichten</p>',
     },
     {
         meta: { title: 'Primeros pasos', href: '/es/start', lang: 'es', layout },
-        content: '<p>Instalar Nera</p>'
+        content: '<p>Instalar Nera</p>',
     },
     {
         // No `lang` — belongs to the site's default language.
         meta: { title: 'Imprint', href: '/imprint', layout },
-        content: '<p>Legal notice</p>'
-    }
+        content: '<p>Legal notice</p>',
+    },
 ]
 
 const listIndexes = () =>
@@ -405,7 +405,7 @@ describe('plugin-search group_by_lang', () => {
         expect(listIndexes()).toEqual([
             'search-index.de.json',
             'search-index.es.json',
-            'search-index.json'
+            'search-index.json',
         ])
     })
 
@@ -413,7 +413,7 @@ describe('plugin-search group_by_lang', () => {
     it('keeps each language out of the other languages indexes', () => {
         getAppData({ app, pagesData: multilingualPages })
 
-        const hrefs = (file) => readIndex(file).map(entry => entry.href)
+        const hrefs = (file) => readIndex(file).map((entry) => entry.href)
 
         expect(hrefs()).toEqual(['/start', '/imprint'])
         expect(hrefs('search-index.de.json')).toEqual(['/de/start'])
@@ -424,13 +424,13 @@ describe('plugin-search group_by_lang', () => {
     it('indexes pages without meta.lang under the default language', () => {
         getAppData({ app, pagesData: multilingualPages })
 
-        expect(readIndex().map(entry => entry.title)).toContain('Imprint')
+        expect(readIndex().map((entry) => entry.title)).toContain('Imprint')
     })
 
     it('tags every entry with its language', () => {
         getAppData({ app, pagesData: multilingualPages })
 
-        expect(readIndex().map(entry => entry.lang)).toEqual(['en', 'en'])
+        expect(readIndex().map((entry) => entry.lang)).toEqual(['en', 'en'])
         expect(readIndex('search-index.de.json')[0].lang).toBe('de')
     })
 
@@ -441,29 +441,29 @@ describe('plugin-search group_by_lang', () => {
         expect(result.searchIndexPaths).toEqual({
             en: '/search-index.json',
             de: '/search-index.de.json',
-            es: '/search-index.es.json'
+            es: '/search-index.es.json',
         })
     })
 
     it('follows app.lang when the default language is not English', () => {
         const result = getAppData({
             app: { lang: 'de', folders: { assets: './assets' } },
-            pagesData: multilingualPages
+            pagesData: multilingualPages,
         })
 
         expect(result.searchIndexPaths).toEqual({
             de: '/search-index.json',
             en: '/search-index.en.json',
-            es: '/search-index.es.json'
+            es: '/search-index.es.json',
         })
         // The page without a `lang` follows the default language, whichever
         // one that is.
-        expect(readIndex().map(entry => entry.href)).toEqual([
+        expect(readIndex().map((entry) => entry.href)).toEqual([
             '/de/start',
-            '/imprint'
+            '/imprint',
         ])
-        expect(readIndex('search-index.en.json').map(e => e.href)).toEqual([
-            '/start'
+        expect(readIndex('search-index.en.json').map((e) => e.href)).toEqual([
+            '/start',
         ])
     })
 
@@ -474,7 +474,7 @@ describe('plugin-search group_by_lang', () => {
 
         expect(result.searchIndexPaths.de).toBe('/data/pages.de.json')
         expect(
-            fs.existsSync(path.join(cwd, 'assets/data/pages.de.json'))
+            fs.existsSync(path.join(cwd, 'assets/data/pages.de.json')),
         ).toBe(true)
     })
 
@@ -485,12 +485,12 @@ describe('plugin-search group_by_lang', () => {
 
         expect(result.searchIndexPaths).toMatchObject({
             en: '/searchdata',
-            de: '/searchdata.de'
+            de: '/searchdata.de',
         })
         expect(listIndexes()).toEqual([
             'searchdata',
             'searchdata.de',
-            'searchdata.es'
+            'searchdata.es',
         ])
     })
 
@@ -508,11 +508,11 @@ describe('plugin-search group_by_lang', () => {
         getAppData({ app, pagesData: multilingualPages })
 
         expect(fs.existsSync(path.join(cwd, 'assets/search-index.json'))).toBe(
-            true
+            true,
         )
-        expect(readIndex().map(entry => entry.href)).toEqual([
+        expect(readIndex().map((entry) => entry.href)).toEqual([
             '/start',
-            '/imprint'
+            '/imprint',
         ])
     })
 
@@ -529,14 +529,14 @@ describe('plugin-search group_by_lang disabled', () => {
         getAppData({ app, pagesData: multilingualPages })
 
         expect(listIndexes()).toEqual(['search-index.json'])
-        expect(readIndex().map(entry => entry.href)).toEqual([
+        expect(readIndex().map((entry) => entry.href)).toEqual([
             '/start',
             '/de/start',
             '/es/start',
-            '/imprint'
+            '/imprint',
         ])
-        readIndex().forEach(entry =>
-            expect(entry).not.toHaveProperty('lang')
+        readIndex().forEach((entry) =>
+            expect(entry).not.toHaveProperty('lang'),
         )
     })
 
@@ -544,14 +544,14 @@ describe('plugin-search group_by_lang disabled', () => {
         getAppData({ app, pagesData: multilingualPages })
         const implicit = fs.readFileSync(
             path.join(cwd, 'assets/search-index.json'),
-            'utf-8'
+            'utf-8',
         )
 
         writeConfig('group_by_lang: false\n')
         getAppData({ app, pagesData: multilingualPages })
 
         expect(
-            fs.readFileSync(path.join(cwd, 'assets/search-index.json'), 'utf-8')
+            fs.readFileSync(path.join(cwd, 'assets/search-index.json'), 'utf-8'),
         ).toBe(implicit)
     })
 })
@@ -568,11 +568,11 @@ describe('plugin-search getMetaData()', () => {
 
         const result = getMetaData({ app, pagesData: multilingualPages })
 
-        expect(result.map(page => page.meta.searchIndexPath)).toEqual([
+        expect(result.map((page) => page.meta.searchIndexPath)).toEqual([
             '/search-index.json',
             '/search-index.de.json',
             '/search-index.es.json',
-            '/search-index.json'
+            '/search-index.json',
         ])
         expect(Array.isArray(result)).toBe(true)
         expect(result[0].meta.title).toBe('Getting started')

@@ -1,13 +1,13 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { execFileSync } from 'child_process'
-import { fileURLToPath } from 'url'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 
 const REPO_ROOT = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    '..'
+    '..',
 )
 const SCRIPT_PATH = path.join(REPO_ROOT, 'bin/publish-template.js')
 const SOURCE_DIR = path.join(REPO_ROOT, 'views')
@@ -32,7 +32,7 @@ beforeEach(() => {
     // A real Nera project shape, which is what validateNeraProject checks for.
     fs.writeFileSync(
         path.join(testDir, 'package.json'),
-        JSON.stringify({ name: 'my-site' })
+        JSON.stringify({ name: 'my-site' }),
     )
     fs.mkdirSync(path.join(testDir, 'config'), { recursive: true })
     fs.writeFileSync(path.join(testDir, 'config/app.yaml'), 'lang: en\n')
@@ -58,7 +58,7 @@ describe('template publishing', () => {
         const target = path.join(testDir, 'assets/js', CLIENT_JS)
         expect(fs.existsSync(target)).toBe(true)
         expect(fs.readFileSync(target, 'utf8')).toBe(
-            fs.readFileSync(path.join(SOURCE_DIR, CLIENT_JS), 'utf8')
+            fs.readFileSync(path.join(SOURCE_DIR, CLIENT_JS), 'utf8'),
         )
     })
 
@@ -97,10 +97,10 @@ describe('template publishing', () => {
         run('--force')
 
         expect(fs.readFileSync(tpl, 'utf8')).toBe(
-            fs.readFileSync(path.join(SOURCE_DIR, 'search.pug'), 'utf8')
+            fs.readFileSync(path.join(SOURCE_DIR, 'search.pug'), 'utf8'),
         )
         expect(fs.readFileSync(js, 'utf8')).toBe(
-            fs.readFileSync(path.join(SOURCE_DIR, CLIENT_JS), 'utf8')
+            fs.readFileSync(path.join(SOURCE_DIR, CLIENT_JS), 'utf8'),
         )
     })
 
@@ -109,7 +109,7 @@ describe('template publishing', () => {
         fs.rmSync(path.join(testDir, 'pages'), { recursive: true })
         fs.writeFileSync(
             path.join(testDir, 'package.json'),
-            JSON.stringify({ name: 'definitely-not-a-nera-project' })
+            JSON.stringify({ name: 'definitely-not-a-nera-project' }),
         )
 
         expect(() => run()).toThrow()
@@ -127,17 +127,17 @@ describe('template publishing', () => {
             fs.existsSync(
                 path.join(
                     testDir,
-                    'theme/views/vendor/plugin-search/search.pug'
-                )
-            )
+                    'theme/views/vendor/plugin-search/search.pug',
+                ),
+            ),
         ).toBe(true)
         expect(
-            fs.existsSync(path.join(testDir, 'theme/assets/js', CLIENT_JS))
+            fs.existsSync(path.join(testDir, 'theme/assets/js', CLIENT_JS)),
         ).toBe(true)
         // And nothing lands in the deprecated root locations.
         expect(fs.existsSync(templatesDir)).toBe(false)
         expect(fs.existsSync(path.join(testDir, 'assets/js', CLIENT_JS))).toBe(
-            false
+            false,
         )
     })
 })

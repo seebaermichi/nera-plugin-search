@@ -13,7 +13,7 @@ const HTML_ESCAPES = {
     '<': '&lt;',
     '>': '&gt;',
     '"': '&quot;',
-    '\'': '&#39;'
+    '\'': '&#39;',
 }
 
 // Index values are page text, not markup: a title like `A <b> & "C"` must
@@ -76,7 +76,7 @@ const findSnippet = (item, query) => {
         }
 
         const words = val.split(/\s+/)
-        const matchWordIndex = words.findIndex(word => word.toLowerCase().includes(query))
+        const matchWordIndex = words.findIndex((word) => word.toLowerCase().includes(query))
 
         const snippetStart = Math.max(0, matchWordIndex - 5)
         const snippetEnd = Math.min(words.length, matchWordIndex + 6)

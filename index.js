@@ -1,5 +1,5 @@
-import path from 'path'
-import fs from 'fs'
+import path from 'node:path'
+import fs from 'node:fs'
 import { getConfig } from '@nera-static/plugin-utils'
 
 const DEFAULT_ASSETS_FOLDER = './assets'
@@ -12,7 +12,7 @@ function stripHtml(html) {
 
 const VOID_ELEMENTS = new Set([
     'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta',
-    'source', 'track', 'wbr'
+    'source', 'track', 'wbr',
 ])
 const IGNORED_OPEN_TAG = /<([a-zA-Z][\w-]*)\b[^>]*?\sdata-search-ignore\b[^>]*>/g
 
@@ -79,7 +79,7 @@ function loadConfig() {
         showTitle: config.show_title !== false,
         // Opt-out, same shape: only an explicit `false` drops the template's
         // `script` line, for a theme that loads page scripts itself.
-        includeScript: config.include_script !== false
+        includeScript: config.include_script !== false,
     }
 }
 
@@ -136,7 +136,7 @@ function getIndexFilenameForLang(lang, options) {
  * published verbatim in a JSON file that *is* copied into `public/`.
  */
 function getIndexablePages(pagesData) {
-    return pagesData.filter(page => Boolean(page?.meta?.layout))
+    return pagesData.filter((page) => Boolean(page?.meta?.layout))
 }
 
 /**
@@ -151,7 +151,7 @@ function getIndexablePages(pagesData) {
 function getPagesByLang(pagesData, options) {
     const byLang = new Map()
 
-    getIndexablePages(pagesData).forEach(page => {
+    getIndexablePages(pagesData).forEach((page) => {
         const lang = options.groupByLang
             ? getPageLang(page.meta, options.defaultLang)
             : options.defaultLang
@@ -210,7 +210,7 @@ function writeIfChanged(outputPath, content) {
 // replaces `app` with a Promise, silently wiping every `app.*` value for each
 // plugin that runs later. Writing N files instead of one is not a reason to
 // reach for `fs.promises`.
-export function getAppData({ app, pagesData }) {
+export function getAppData({ app = {}, pagesData = [] } = {}) {
     const options = { ...loadConfig(), defaultLang: getDefaultLang(app) }
     const assetsFolder = app?.folders?.assets || DEFAULT_ASSETS_FOLDER
     const searchIndexPaths = {}
@@ -221,7 +221,7 @@ export function getAppData({ app, pagesData }) {
 
         writeIfChanged(
             outputPath,
-            JSON.stringify(buildIndex(pages, lang, options), null, 2)
+            JSON.stringify(buildIndex(pages, lang, options), null, 2),
         )
 
         searchIndexPaths[lang] = `/${filename}`
@@ -234,7 +234,7 @@ export function getAppData({ app, pagesData }) {
         // keeps loading something coherent.
         searchIndexPath: `/${getIndexFilenameForLang(
             options.defaultLang,
-            options
+            options,
         )}`,
         // Present in both modes; with grouping off it holds the single index
         // under the default language's key.
@@ -244,7 +244,7 @@ export function getAppData({ app, pagesData }) {
         searchShowTitle: options.showTitle,
         // Read by the shipped `search.pug` to leave out its
         // `script(src="/js/search.js")` when the site loads the client itself.
-        searchIncludeScript: options.includeScript
+        searchIncludeScript: options.includeScript,
     }
 }
 
@@ -252,7 +252,7 @@ export function getAppData({ app, pagesData }) {
 // emit `data-search-index` without looking the language up itself. Only when
 // grouping: otherwise it would be a per-page copy of `app.searchIndexPath`,
 // and the template falls back to that anyway.
-export function getMetaData({ app, pagesData }) {
+export function getMetaData({ app = {}, pagesData = [] } = {}) {
     const options = { ...loadConfig(), defaultLang: getDefaultLang(app) }
 
     if (!options.groupByLang) return pagesData
@@ -263,8 +263,8 @@ export function getMetaData({ app, pagesData }) {
             ...meta,
             searchIndexPath: `/${getIndexFilenameForLang(
                 getPageLang(meta, options.defaultLang),
-                options
-            )}`
-        }
+                options,
+            )}`,
+        },
     }))
 }
