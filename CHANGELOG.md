@@ -5,6 +5,62 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-01
+
+### Changed
+
+-   **BREAKING**: the browser script is no longer published into the site. Every build copies it to `public/_nera/search.js` (the `getAssets` hook), and the template loads `/_nera/search.js` instead of `/js/search.js`. The script is therefore always the one of the installed plugin; a site no longer keeps a copy in `assets/js/` that an upgrade never reached. `npx nera-search` publishes the template only. A template published by 2.x keeps loading `/js/search.js` and keeps working as long as the site's own `assets/js/search.js` exists (see Migration).
+-   **BREAKING**: requires `@nera-static/core` 4.13.0 or later (now a peer dependency), the first core with the `getAssets` hook. On an older core the build stops with `plugin-search: @nera-static/core <version> is too old; it needs >= 4.13.0 (the getAssets hook, which ships the search script). Update with …` instead of rendering a search box whose script is missing.
+-   Requires Node.js 22.12.0 or later (`engines` was `>=20.0.0`). This documents the real floor: `@nera-static/core`, which the plugin runs in, already requires it. `@nera-static/plugin-utils` is `^1.10.0` (was `^1.5.0`).
+-   `strip_html`, `group_by_lang`, `show_title` and `include_script` take `true` or `false`; any other value keeps the default and now says so in a warning. The result is what 2.x did for every value but a falsy non-boolean `strip_html` (`strip_html: 0`, `strip_html: ""`), which used to turn stripping off and now keeps it on.
+-   A page counts as rendered when it has a non-blank `layout` and an `href`, the rule every Nera plugin shares; 2.x looked at `layout` alone. Nera gives every page an `href`, so the index of a site is unchanged.
+-   The languages of `app.searchIndexPaths` are ordered by code unit instead of by the machine's locale. For lower-case language codes the order is the same.
+-   The package entry exports only the hooks `getAppData`, `getMetaData` and `getAssets`; the logic lives in `src/`. The index files, `app.searchIndexPath`, `app.searchIndexPaths`, `app.searchShowTitle`, `app.searchIncludeScript`, `meta.searchIndexPath`, the template's markup, its BEM classes and its `data-search-*` attributes are unchanged. The browser script is the same code, in `assets/search.js` instead of `views/search.js`.
+-   README follows the outline every Nera plugin README uses: a key table under Configuration, the sections "Multilingual sites", "What gets indexed", "Warnings" and "Known limitations", no Author and Links sections.
+-   Internal: the tests use `@nera-static/test-utils` and build a site through `@nera-static/core`, and `npm run lint` runs `nera-stan`. `npm test` now runs the suite once; `npm run test:watch` watches.
+
+### Added
+
+-   `config/search.yaml` is read from the folder `folders.config` in `config/app.yaml` names, `config/` by default. The plugin used to read `config/` only.
+-   Config checks: an unknown key (`output:`, also a name every JavaScript object inherits such as `constructor:`), a value of the wrong type (`group_by_lang: "yes"`, `fields: title`), an entry of `fields` that is no text, and a file that is no mapping each print a warning that starts with `⚠️ plugin-search: config/search.yaml:`, and the default is used. Before, such a value was taken or ignored silently.
+
+### Fixed
+
+-   An `output_filename` that does not stay inside the assets folder (a leading `/`, a path climbing out with `..`, a folder such as `data/`) is refused with a warning and the default `search-index.json` is used. Before, `/search-index.json` produced the index URL `//search-index.json`, which a browser reads as another host, and `../x.json` wrote a file outside the assets folder that the site never served.
+-   `fields: title` (a string instead of a list) no longer builds an index of empty entries; it warns and keeps the default list.
+
+### Removed
+
+-   **BREAKING**: `npx nera-search` no longer copies `search.js` to `assets/js/search.js` (or `theme/assets/js/search.js`), and `views/search.js` is gone from the package. See the first entry under Changed.
+
+### Migration from v2.x
+
+1.  Update Nera first if `@nera-static/core` is older than 4.13.0: `npm update @nera-static/nera`.
+2.  Publish the template again, so it loads the script from its new place, and delete the copy of the script 2.x put into your site:
+
+    ```bash
+    # themed site (what `nera new` scaffolds)
+    npx nera-search --force
+    rm theme/assets/js/search.js
+
+    # older site without theme/
+    npx nera-search --force
+    rm assets/js/search.js
+    ```
+
+    `--force` overwrites `vendor/plugin-search/search.pug`. If you edited that file, change its last line by hand instead:
+
+    ```pug
+    //- before
+    script(src="/js/search.js")
+    //- after
+    script(src='/_nera/search.js')
+    ```
+
+    The same goes for a template of your own that loads the script, and for a site that set `include_script: false` and loads it elsewhere, e.g. in a theme's `scripts-extra` partial: change `/js/search.js` to `/_nera/search.js` there. If you do none of this, search keeps working with the 2.x script in your site, which no upgrade updates.
+3.  If you edited your copy of `search.js`, keep it instead of deleting it, keep loading it from its own path and set `include_script: false` if the shipped template is in use. It stays yours; the script in `/_nera/search.js` is then simply not loaded.
+4.  Run a build and read its warnings: a typo in `config/search.yaml` that 2.x ignored is now named. The values to check are the four switches, which must be `true` or `false`, unquoted.
+
 ## [2.4.0] - 2026-11-25
 
 ### Added

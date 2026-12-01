@@ -3,99 +3,53 @@
 [![Test](https://github.com/seebaermichi/nera-plugin-search/actions/workflows/test.yml/badge.svg)](https://github.com/seebaermichi/nera-plugin-search/actions/workflows/test.yml)
 [![npm version](https://img.shields.io/npm/v/@nera-static/plugin-search)](https://www.npmjs.com/package/@nera-static/plugin-search)
 
-A plugin for the [Nera](https://github.com/seebaermichi/nera) static site generator that adds a lightweight client-side search functionality. It builds a searchable JSON index from your content and provides a ready-to-use search interface – all without requiring a backend.
+A plugin for the [Nera](https://github.com/seebaermichi/nera) static site generator that adds client-side search. It builds a JSON index of your pages at build time and ships a search template and the browser script that reads the index, all without a backend.
+
+> Requires `@nera-static/core` **4.13.0 or later** (see [Compatibility](#-compatibility)).
 
 📖 **Documentation:** [nera.js.org](https://nera.js.org)
 
 ## ✨ Features
 
-- Creates a `search-index.json` from page content and metadata
-- Fully client-side – no backend or JavaScript framework needed
-- Configurable search fields (e.g., `title`, `excerpt`, `description`)
-- Option to strip HTML from content before indexing
-- Ships a client-side search script, published on request
-- Includes ready-to-use Pug template with BEM-compatible markup
-- Supports multiple search inputs per page
-- Optional per-language indexes, so each language searches only its own content
-- Indexes only pages the generator will actually render
-- Full compatibility with Nera v4.3.0+
+-   Creates a `search-index.json` from page content and metadata
+-   Fully client-side: no backend and no JavaScript framework
+-   Configurable index fields (e.g. `title`, `excerpt`, `description`)
+-   Strips HTML from content before indexing, and leaves out anything marked `data-search-ignore`
+-   Ships the browser script with every build, to `/_nera/search.js`, so it is always the one of the installed version
+-   A ready-to-use Pug template with BEM markup, an accessible name and translatable texts
+-   Supports several search inputs per page
+-   Optional per-language indexes, so each language searches only its own content
+-   Indexes only pages Nera will actually render
+-   Warns about a typo or a bad value in `config/search.yaml` instead of ignoring it
 
 ## 🚀 Installation
 
-Install the plugin in your Nera project:
+```bash
+nera add search
+```
+
+`nera add` installs the package, copies `config/search.yaml` into your site
+when it has none, and publishes the template (see
+[Template Publishing](#️-template-publishing)). By hand:
 
 ```bash
 npm install @nera-static/plugin-search
+cp node_modules/@nera-static/plugin-search/config/search.yaml config/
+npx nera-search
 ```
 
-The plugin is automatically detected and run during the render process.
-
-## ⚙️ Configuration
-
-Configure the plugin via `config/search.yaml`. The file is optional — every key
-below falls back to the default shown, so the plugin works with no config at
-all. This block **is** the defaults:
-
-```yaml
-output_filename: search-index.json
-
-fields:
-  - title
-  - excerpt
-  - content
-  - href
-
-strip_html: true
-
-# Opt-in: one index per language instead of one for the whole site
-group_by_lang: false
-
-# Opt-out: false drops the template's own h1 when the page brings its own
-show_title: true
-
-# Opt-out: false drops the template's own script when the site loads it itself
-include_script: true
-```
-
-### Field Notes
-
-- `fields`: the metadata fields to include in each index entry. Setting it
-  **replaces** the default list rather than extending it — list every field you
-  want, including the two that carry the search itself:
-    - `content` is the page's rendered Markdown body. Omit it from `fields` and
-      the index holds titles only, so body-text queries match nothing.
-    - `href` is the result's link. Omit it and results render with no
-      destination.
-- Any other frontmatter key works — `description`, `keywords`, `tags` — as long
-  as the page defines it. A field whose value is empty or missing on a page is
-  left off that entry rather than stored as `""`.
-- `strip_html`: If `true`, HTML is removed from content before indexing.
-- Elements marked `data-search-ignore` are left out of `content`, along with
-  everything inside them, whatever `strip_html` says. Use it for UI text that
-  is part of the page body but not part of what it says, such as the file name
-  and Copy button that `@nera-static/plugin-code-blocks` (1.1.0 and later)
-  puts in each code block's bar. In Markdown you can write the attribute on
-  raw HTML: `<aside data-search-ignore>…</aside>`.
-- `group_by_lang`: If `true`, pages are indexed per `meta.lang`. See
-  [Multilingual sites](#-multilingual-sites).
-- `show_title`: If `false`, the shipped `search.pug` leaves out its
-  `h1.search__title`. Any other value, or no key, keeps it. See
-  [Heading and label](#heading-and-label).
-- `include_script`: If `false`, the shipped `search.pug` leaves out its
-  `script(src="/js/search.js")`, for a site that loads the client itself —
-  e.g. through a theme's `scripts-extra` seam — so the page does not load it
-  twice. Any other value, or no key, keeps it. The site still has to serve
-  `/js/search.js`; see **Template Publishing** below.
+Nera detects the plugin and applies it during `nera build`. The config file is
+optional: without it every key has the default the shipped file shows.
 
 ## 🧩 Usage
 
-The search markup is **Pug, and belongs in a view** — a layout or a partial
+The search markup is **Pug, and belongs in a view**: a layout or a partial
 in your views folder. Nera renders `pages/**/*.md` as Markdown, so Pug pasted
 into a Markdown page is published as literal text, with no error and no warning.
 
 The paths below are for a site scaffolded with `nera new`, whose presentation
 lives in `theme/views/` and `theme/assets/`. On an older site that renders from
-root `views/` and `assets/`, drop the `theme/` prefix — `npx nera-search` picks
+root `views/` and `assets/`, drop the `theme/` prefix. `npx nera-search` picks
 the right destination automatically, and so does the index (see
 [Generated Output](#-generated-output)).
 
@@ -105,9 +59,10 @@ the right destination automatically, and so does the index (see
 npx nera-search
 ```
 
-This copies `search.pug` to `theme/views/vendor/plugin-search/` and the client
-script to `theme/assets/js/search.js`. See **Template Publishing** below for the
-skip-if-exists rule and `--force`.
+This copies `search.pug` to `theme/views/vendor/plugin-search/`. See
+[Template Publishing](#️-template-publishing) for the skip-if-exists rule and
+`--force`. The browser script needs no step: every build copies it to
+`public/_nera/search.js`, where the template loads it.
 
 ### 2. Include it from a view
 
@@ -116,20 +71,17 @@ skip-if-exists rule and `--force`.
 extends ../layouts/layout
 
 block content
-  main
-    article!= content
-    include /vendor/plugin-search/search.pug
+    main
+        article!= content
+        include /vendor/plugin-search/search.pug
 ```
 
 `layouts/layout` is the base layout `nera new` scaffolds; extend your own base
 layout if it is named differently. That layout leaves the page's `main` to the
 view (as the scaffolded `pages/default.pug` does), so wrap the content in one, or
-`nera build --check` warns `a11y-main` on the search page. The leading slash makes the include resolve
-from your views folder (`theme/views/`) regardless of where the including file
-sits — Nera compiles templates with `basedir` set, from v4.3.0 on, and there is
-no `theme/` or `views/` segment in the path. A relative
-`include ../vendor/plugin-search/search.pug` also works, but only from a view
-exactly one level below the views folder.
+`nera build --check` warns `a11y-main` on the search page. The leading slash
+makes the include resolve from your views folder (`theme/views/`) regardless of
+where the including file sits.
 
 ### 3. Point a Markdown page at that view
 
@@ -143,38 +95,38 @@ Search across the documentation. Results are generated at build time.
 ```
 
 Only the frontmatter and prose live here. A page **without** a `layout` key is
-skipped by the generator entirely — and, since v2.0.0, left out of the index too.
+skipped by Nera entirely, and left out of the index too.
 
 ### Heading and label
 
 The shipped template is built to pass `nera build --check` without `a11y-*`
 warnings:
 
-- **The input has an accessible name.** It carries
-  `aria-label=t('search_label')`, falling back to `Search` when the site has no
-  translation for that key (or the template is rendered outside a build). To
-  translate it, add a `search_label` key to the site's translations, e.g. for
-  German `search_label: Suche`.
-- **One `h1` per page.** By default the template renders its own
-  `h1.search__title`, which suits a page whose Markdown has no heading, as in
-  step 3. If the page brings its own `h1` — usually a `# Search` heading in the
-  Markdown — turn the template's off, or `nera build --check` warns `a11y-h1`:
+-   **The input has an accessible name.** It carries
+    `aria-label=t('search_label')`, falling back to `Search` when the site has no
+    translation for that key (or the template is rendered outside a build). To
+    translate it, add a `search_label` key to the site's translations, e.g. for
+    German `search_label: Suche`.
+-   **One `h1` per page.** By default the template renders its own
+    `h1.search__title`, which suits a page whose Markdown has no heading, as in
+    step 3. If the page brings its own `h1` — usually a `# Search` heading in the
+    Markdown — turn the template's off, or `nera build --check` warns `a11y-h1`:
 
-  ```yaml
-  # config/search.yaml
-  show_title: false
-  ```
+    ```yaml
+    # config/search.yaml
+    show_title: false
+    ```
 
-  ```markdown
-  ---
-  title: Search
-  layout: pages/search.pug
-  ---
+    ```markdown
+    ---
+    title: Search
+    layout: pages/search.pug
+    ---
 
-  # Search
+    # Search
 
-  Search across the documentation.
-  ```
+    Search across the documentation.
+    ```
 
 The template's other texts translate the same way, each falling back to
 English: `search_title` (the `h1`, default `Search`), `search_placeholder`
@@ -200,17 +152,18 @@ your own works the same way:
 
 ```pug
 input.search__input(
-  type="search",
-  placeholder="Search...",
-  data-search-input,
-  data-search-index=(meta && meta.searchIndexPath) || (app && app.searchIndexPath),
-  data-results="[data-search__results]",
-  data-search-empty="No results"
+    type='search',
+    placeholder='Search...',
+    aria-label='Search',
+    data-search-input,
+    data-search-index=(meta && meta.searchIndexPath) || (app && app.searchIndexPath),
+    data-results='[data-search__results]',
+    data-search-empty='No results'
 )
 
 ul.search__results(data-search__results)
 
-script(src="/js/search.js")
+script(src='/_nera/search.js')
 ```
 
 Keep the `data-search-index` attribute: it carries the configured
@@ -262,7 +215,101 @@ template fills from `t('search_no_results')`. An empty query, or one that
 matches, hides it again and clears its text. Because the message is outside the list, a theme rule on
 `.search__results:empty` keeps working.
 
-## 🌍 Multilingual sites
+### Loading the script yourself
+
+By default the shipped template ends with `script(src='/_nera/search.js')`. A
+site that loads its scripts in one place, e.g. through a theme's
+`scripts-extra` seam, turns that line off and loads the same file there:
+
+```yaml
+# config/search.yaml
+include_script: false
+```
+
+```pug
+//- e.g. theme/views/partials/scripts-extra.pug
+script(src='/_nera/search.js' defer)
+```
+
+The build copies the script to `public/_nera/search.js` whatever
+`include_script` says. It is a classic script that waits for
+`DOMContentLoaded`, so it works with and without `defer`.
+
+To change the script itself, copy
+`node_modules/@nera-static/plugin-search/assets/search.js` into your own assets
+folder under a path of your own (`theme/assets/js/search.js`), set
+`include_script: false` and load your copy instead. From then on it is yours:
+an upgrade of the plugin no longer reaches it.
+
+## ⚙️ Configuration
+
+Configure the plugin via `config/search.yaml`. The file is optional, and so is
+every key in it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `fields` | `[title, excerpt, content, href]` | what each index entry holds: frontmatter keys, plus `content` for the page body |
+| `strip_html` | `true` | remove the HTML tags from `content` before indexing |
+| `output_filename` | `search-index.json` | the index file, relative to the assets folder; also its URL below the site root |
+| `group_by_lang` | `false` | `true` builds one index per language, see [Multilingual sites](#multilingual-sites) |
+| `show_title` | `true` | `false` drops the template's own `h1.search__title`, see [Heading and label](#heading-and-label) |
+| `include_script` | `true` | `false` drops the template's own `script` line, see [Loading the script yourself](#loading-the-script-yourself) |
+
+An unknown key or a bad value prints a warning and the default is used, see
+[Warnings](#️-warnings). The shipped file, which is the defaults:
+
+```yaml
+fields:
+  - title
+  - excerpt
+  - content
+  - href
+strip_html: true
+output_filename: search-index.json
+
+# Build one index per language instead of one for the whole site (default:
+# false). The default language keeps `output_filename`; every other language
+# gets its code before the extension, e.g. search-index.de.json
+group_by_lang: false
+
+# Render the template's own `h1.search__title` (default: true). Set it to
+# false when the search page brings its own `h1`, e.g. from the Markdown
+# `# Heading`, so `nera build --check` finds exactly one `h1` on the page
+show_title: true
+
+# Render the template's own `script(src='/_nera/search.js')` (default: true).
+# Set it to false when the site loads that script itself, e.g. through a
+# theme's `scripts-extra` seam, so the page does not load it twice
+include_script: true
+```
+
+### Field notes
+
+-   `fields`: setting it **replaces** the default list rather than extending
+    it. List every field you want, including the two that carry the search
+    itself:
+    -   `content` is the page's rendered Markdown body. Omit it from `fields`
+        and the index holds titles only, so body-text queries match nothing.
+    -   `href` is the result's link. Omit it and results render with no
+        destination.
+-   Any other frontmatter key works (`description`, `keywords`, `tags`) as
+    long as the page defines it. A field whose value is empty or missing on a
+    page is left off that entry rather than stored as `""`.
+-   `strip_html`: if `true`, HTML is removed from content before indexing.
+-   Elements marked `data-search-ignore` are left out of `content`, along with
+    everything inside them, whatever `strip_html` says. Use it for UI text
+    that is part of the page body but not part of what it says, such as the
+    file name and Copy button that `@nera-static/plugin-code-blocks` (1.1.0 and
+    later) puts in each code block's bar. In Markdown you can write the
+    attribute on raw HTML: `<aside data-search-ignore>…</aside>`.
+-   `output_filename`: a relative file path with `/` separators that stays
+    inside the assets folder, such as `data/pages.json`. A leading `/`, a
+    path that climbs out with `..` or a folder (`data/`) is refused with a
+    warning.
+-   `group_by_lang`, `show_title`, `include_script` and `strip_html` take
+    `true` or `false`.
+
+## Multilingual sites
 
 By default every page lands in one index, so the search box on a German page
 also returns English and Spanish hits. Enable `group_by_lang` to give each
@@ -313,41 +360,11 @@ URL. Nothing in your own markup needs to change.
 
 ```pug
 input.search__input(
-  data-search-input,
-  data-search-index=(meta && meta.searchIndexPath) || (app && app.searchIndexPath),
-  data-results="[data-search__results]"
+    data-search-input,
+    data-search-index=(meta && meta.searchIndexPath) || (app && app.searchIndexPath),
+    data-results='[data-search__results]'
 )
 ```
-
-If your site published templates before upgrading, its vendored `search.pug` and
-`theme/assets/js/search.js` keep requesting `/search-index.json`, and search falls
-back to the default language on every page. Refresh them with
-`npx nera-search --force` — but **only if you never edited them**: `--force`
-overwrites your copies wholesale. If they are customised, merge the two changes
-by hand instead:
-
-- `search.pug`: add
-  `data-search-index=(meta && meta.searchIndexPath) || (app && app.searchIndexPath)`
-  to the input.
-- `search.js`: fetch `input.dataset.searchIndex || '/search-index.json'`, per
-  input rather than once per page.
-
-### Data exposed
-
-- `app.searchIndexPath` keeps its existing string shape and points at the
-  default language's index.
-- `app.searchIndexPaths` is `{ en: '/search-index.json', de:
-  '/search-index.de.json', … }`. Present in both modes.
-- `meta.searchIndexPath` is added to every page, only when `group_by_lang` is
-  enabled.
-- `app.searchShowTitle` is `false` when `config/search.yaml` sets
-  `show_title: false`, `true` otherwise. Present in both modes.
-- `app.searchIncludeScript` is `false` when `config/search.yaml` sets
-  `include_script: false`, `true` otherwise. Present in both modes.
-- Each index entry carries a `lang` field, again only when grouping is on. The
-  shipped client does not need it — the split already scopes results — but it
-  lets a custom client load one index and filter, and it makes a
-  misfiled page obvious when you open the JSON.
 
 ### Pages generated by other plugins
 
@@ -369,13 +386,27 @@ index.
 
 ### If a search box comes up empty
 
-- **Every page returns default-language results.** The vendored template is
-  stale and emits no `data-search-index`. Re-run `npx nera-search --force`.
-- **The request 404s.** Your own template hardcodes an index URL that no
-  longer exists — read it from `meta.searchIndexPath` instead.
-- **A page's hits are in the wrong language.** Check its frontmatter `lang`
-  against the `lang` field on its entry in the JSON; a typo makes it its own
-  language, and produces an index file named after the typo.
+-   **Every page returns default-language results.** The vendored template
+    predates `group_by_lang` and emits no `data-search-index`. Re-run
+    `npx nera-search --force`.
+-   **The request for the index 404s.** Your own template hardcodes an index
+    URL that no longer exists. Read it from `meta.searchIndexPath` instead.
+-   **The request for the script 404s.** The page loads `/js/search.js`, the
+    path up to 2.x, and the site no longer has that file. Load
+    `/_nera/search.js` (see the migration notes in `CHANGELOG.md`).
+-   **A page's hits are in the wrong language.** Check its frontmatter `lang`
+    against the `lang` field on its entry in the JSON; a typo makes it its own
+    language, and produces an index file named after the typo.
+
+## What gets indexed
+
+Every page Nera will render, and nothing else:
+
+-   A page **without a `layout`** in its frontmatter is skipped by Nera, so it
+    is left out of the index too. This is what makes a layout-less draft safe:
+    its body text never reaches a published file.
+-   Pages **generated by other plugins** are indexed only if that plugin ran
+    first. See [Pages generated by other plugins](#pages-generated-by-other-plugins).
 
 ## 🛠️ Template Publishing
 
@@ -385,93 +416,42 @@ To customize the default view:
 npx nera-search
 ```
 
-This will copy:
+This copies `search.pug` to `theme/views/vendor/plugin-search/` on a themed
+site (one with a local `theme/` folder), and to `views/vendor/plugin-search/`
+on an older site without one. You can now edit the search markup freely.
 
-```
-theme/views/vendor/plugin-search/search.pug
-```
-
-to your local project. You can now edit or extend the search markup freely.
-
-The command also copies the `search.js` file to `theme/assets/js/`. It handles DOM bindings and result generation.
-
-**Both destinations are theme-aware** (requires `@nera-static/plugin-utils`
->= 1.5.0). On a themed site — one with a local `theme/` folder — the template
-lands in `theme/views/vendor/plugin-search/` and the script in
-`theme/assets/js/`, where the build actually renders and serves from. On a
-legacy site without a theme they fall back to the root `views/` and `assets/`.
-Either way `search.pug` still references `/js/search.js`, since assets are
-served from the site root in both layouts.
-
-Both steps **skip if their destination already exists**, so re-running the
-command never discards your edits. For the template the check is on the
-**directory**: if `theme/views/vendor/plugin-search/` exists, nothing in it is copied
-— a deleted or newly added template is not restored, and the command still
-exits 0. For the script it is the file `js/search.js` itself. To deliberately
-overwrite both with the packaged versions:
+The command **skips if the destination folder already exists**, so re-running
+it never discards your edits: nothing in it is copied, a deleted template is
+not restored, and the command still exits 0. To overwrite the folder with the
+packaged version:
 
 ```bash
 npx nera-search --force
 ```
 
+The browser script is **not** published. Up to 2.x the command copied
+`search.js` into the site's `assets/js/`, where no upgrade ever reached it.
+Since 3.0.0 every build copies the installed version to
+`public/_nera/search.js`.
+
 > **A template change only reaches your site when you re-publish.** Upgrading
-> the package is safe but does nothing to `theme/views/vendor/plugin-search/` or
-> `theme/assets/js/search.js` — the published copies are yours, and are left alone.
-> **v2.0.0 changed the class names `search.js` emits**, so a site that published
-> before it keeps the old markup until it runs `--force`. That discards local
-> edits wholesale, so diff first if you have customised either file.
+> the package is safe but does nothing to `theme/views/vendor/plugin-search/`:
+> the published copy is yours, and is left alone. `--force` discards local
+> edits wholesale, so diff first if you have customised it.
 
-If your site published templates before upgrading to v2.3.0, its vendored
-`search.pug` has no `aria-label`, ignores `show_title` and does not translate
-its texts. Refresh it with
-`npx nera-search --force` — but **only if you never edited it**. Otherwise make
-the two changes by hand:
-
-```pug
-- function searchText(key, fallback) { var text = typeof t === 'function' && t(key); return typeof text === 'string' && text.trim() && text !== key ? text : fallback }
-- var searchLabel = searchText('search_label', 'Search')
-
-.section.search
-  if !(app && app.searchShowTitle === false)
-    h1.search__title= searchText('search_title', 'Search')
-
-  input.search__input(
-    type="search",
-    placeholder=searchText('search_placeholder', 'Search...'),
-    aria-label=searchLabel,
-    …
-  )
-```
-
-If your site published templates before upgrading to v2.4.0, its vendored
-`search.pug` ignores `include_script` and passes no translated no-results text,
-and its `search.js` shows no message for an empty result, matches `(` or `*` as
-RegExp syntax and inserts index text as markup. Refresh both with
-`npx nera-search --force` — but **only if you never edited them**. Otherwise
-replace `theme/assets/js/search.js` with the packaged one if you never changed
-it, and make the template changes by hand:
-
-```pug
-  input.search__input(
-    …
-    data-results="[data-search__results]",
-    data-search-empty=searchText('search_no_results', 'No results')
-  )
-
-  ul.search__results(data-search__results)
-
-if !(app && app.searchIncludeScript === false)
-  script(src="/js/search.js")
-```
-
-With `include_script: false` the page no longer loads the client from the
-template, so load `/js/search.js` yourself — from a theme's `scripts-extra`
-seam, for example. `npx nera-search` still copies the script to
-`theme/assets/js/search.js`.
+A template published by an older version keeps working, with what that
+version knew: before 2.2.0 it emits no `data-search-index` (search falls back
+to the default language's index), before 2.3.0 it has no `aria-label`, ignores
+`show_title` and does not translate its texts, before 2.4.0 it ignores
+`include_script` and passes no no-results text, and before 3.0.0 it loads
+`/js/search.js`, the site's own copy of the script. Refresh it with
+`npx nera-search --force`, or compare your copy with
+`node_modules/@nera-static/plugin-search/views/search.pug` and take over what
+you miss.
 
 ## 🎨 Styling
 
-The template and the client script emit these class names:
+The template and the browser script emit these class names:
 
 | Class | Emitted by | On |
 |---|---|---|
@@ -487,138 +467,124 @@ The template and the client script emit these class names:
 | `.search__empty` | `search.js` | the message after the list when a query matches nothing, with `role="status"` (`hidden` and empty otherwise) |
 
 The last five are written by `search.js` at query time, not by the
-template — there is no markup in `search.pug` to read them from. The plugin
+template: there is no markup in `search.pug` to read them from. The plugin
 ships no CSS, so `.search__highlight` is invisible until you style it.
 
 > **These names are a public contract.** Sites style them from their own
 > stylesheets, so renaming one is a **breaking change** and ships as a major.
-> v2.0.0 is exactly that: the client previously emitted `list-none`, empty
-> `class` attributes and a `bg-yellow-100` highlight.
 
 ## 📊 Generated Output
 
-- `theme/assets/<output_filename>`: contains all indexed page data. The
-  filename follows `output_filename` in `config/search.yaml` (default
-  `search-index.json`), so it is **not** fixed at `search-index.json`.
-  With `group_by_lang` enabled there is one such file per language.
+-   `theme/assets/<output_filename>`: the index, a JSON list with one entry
+    per rendered page. The filename follows `output_filename` (default
+    `search-index.json`). With `group_by_lang` enabled there is one such file
+    per language.
 
-  The **folder** is the site's assets folder as Nera resolves it:
-  `theme/assets/` on a site with a `theme/` folder, root `assets/` on an older
-  one, or whatever `folders.assets` in your `config/app.yaml` names — the last
-  **on Nera v4.5.0 and later**. Below that, leave the key alone:
-  the plugin honoured it but the render pipeline copied `./assets` regardless,
-  so the index landed somewhere the built site never served it from and every
-  search request 404'd. Fixed in generator v4.5.0.
-- `theme/assets/js/search.js`: minimal client-side logic for filtering and rendering,
-  copied by the publish command rather than by the render.
-- `app.searchIndexPath`: the index's public URL, added to `app` data. The
-  shipped `search.pug` passes it to the client as `data-search-index`, so a
-  custom `output_filename` is honoured end to end. `search.js` falls back to
-  `/search-index.json` when the attribute is absent.
-- `app.searchIndexPaths` and `meta.searchIndexPath`: see
-  [Multilingual sites](#-multilingual-sites).
-- `app.searchShowTitle`: `false` when `show_title: false`, else `true`; the
-  shipped `search.pug` renders `h1.search__title` unless it is `false`.
-- `app.searchIncludeScript`: `false` when `include_script: false`, else
-  `true`; the shipped `search.pug` renders its `script` unless it is `false`.
+    The **folder** is the site's assets folder as Nera resolves it:
+    `theme/assets/` on a site with a `theme/` folder, root `assets/` on an
+    older one, or whatever `folders.assets` in your `config/app.yaml` names.
+    Nera copies it into `public/`, so the built site serves the index from
+    `/<output_filename>`.
+-   `public/_nera/search.js`: the browser script, copied by every build.
+-   `app.searchIndexPath`: the index's public URL, e.g. `/search-index.json`.
+    The shipped `search.pug` passes it to the script as `data-search-index`,
+    so a custom `output_filename` is honoured end to end. The script falls
+    back to `/search-index.json` when the attribute is absent. It always
+    points at the default language's index.
+-   `app.searchIndexPaths`: the URL per language,
+    `{ en: '/search-index.json', de: '/search-index.de.json' }`. Present in
+    both modes; with grouping off it holds the single index under the site's
+    language.
+-   `meta.searchIndexPath`: the index URL of the page's own language, added
+    to every page, only when `group_by_lang` is enabled.
+-   `app.searchShowTitle`: `false` when `show_title: false`, else `true`; the
+    shipped `search.pug` renders `h1.search__title` unless it is `false`.
+-   `app.searchIncludeScript`: `false` when `include_script: false`, else
+    `true`; the shipped `search.pug` renders its `script` unless it is `false`.
+-   Each index entry carries a `lang` field, only when grouping is on. The
+    shipped script does not need it (the split already scopes results), but
+    it lets a script of your own load one index and filter, and it makes a
+    misfiled page obvious when you open the JSON.
 
-### ⚠️ The index is written into your source tree
+Under `base_path`, Nera prefixes the index URL, the script URL and the
+`href` of every entry, and with `asset_hashing` it adds the `?v=` hash to
+both URLs, like for any other asset.
 
-The index has to be written into the **source** assets folder, not into
-`public/`. Nera deletes `public/` and then copies assets into it *after*
-plugins run, so anything a plugin writes directly to `public/` is discarded.
+## ⚠️ Warnings
 
-That means each render creates or updates a generated file inside a directory
-you probably track in git. To keep it out of version control while still
-serving it, add it to `.gitignore`:
+Every message starts with `⚠️ plugin-search: config/search.yaml:`. None of
+them fails the build; the key keeps its default.
 
-```
-theme/assets/search-index*.json
-```
+| Message | Cause | What to do |
+|---|---|---|
+| `ignoring unknown key "output"` | a key the plugin does not know, usually a typo | use the key from [Configuration](#️-configuration) |
+| `invalid group_by_lang "yes", using false` | `strip_html`, `group_by_lang`, `show_title` or `include_script` is not `true` or `false` | write `true` or `false`, unquoted |
+| `invalid fields "title", using ["title","excerpt","content","href"]` | `fields` is not a list | write it as a YAML list |
+| `ignoring fields entries that are not non-empty strings` | an entry of `fields` is empty or no text | remove it |
+| `invalid output_filename "/search.json", using "search-index.json"` | no relative file path inside the assets folder | write it without a leading `/` and without `..` |
+| `expected a mapping at the top level, using defaults` | the file is a list or a single value | write `key: value` lines |
 
-Do **not** add it to `.neraignore` — that would stop Nera copying it into
-`public/`, and the search would find no index at runtime.
+On a core older than 4.13.0 the build stops instead:
+`plugin-search: @nera-static/core <version> is too old; it needs >= 4.13.0 (the getAssets hook, which ships the search script). Update with …`.
 
-Each render writes the indexes it needs and leaves everything else alone, so an
-index that stops being generated is **not** cleaned up: turn `group_by_lang`
-back off, rename `output_filename`, or remove the last page of a language, and
-the orphaned file stays in your assets folder and keeps being copied into
-`public/`. Delete it by hand when that happens.
+## Known limitations
 
-### What gets indexed
+-   **The index is written into your source tree.** It has to go into the
+    **source** assets folder so that Nera copies it into `public/` with every
+    other asset. Each build therefore creates or updates a generated file
+    inside a directory you probably track in git. To keep it out of version
+    control while still serving it, add it to `.gitignore`:
 
-Every page Nera will render, and nothing else:
+    ```text
+    theme/assets/search-index*.json
+    ```
 
-- A page **without a `layout`** in its frontmatter is skipped by the generator,
-  so it is left out of the index too. This is what makes a layout-less draft
-  safe: before v2.0.0 its full body text was written into the index — a file
-  that *is* published — while no HTML page for it ever existed, so results
-  linked to a 404.
-- Pages **generated by other plugins** are indexed only if that plugin ran
-  first. See [Pages generated by other plugins](#pages-generated-by-other-plugins).
+    Do **not** add it to `.neraignore`: that would stop Nera copying it into
+    `public/`, and the search would find no index at runtime.
+-   **An index that is no longer built is not cleaned up.** Turn
+    `group_by_lang` back off, rename `output_filename`, or remove the last
+    page of a language, and the orphaned file stays in your assets folder and
+    keeps being copied into `public/`. Delete it by hand when that happens.
+-   **A site without a rendered page gets no index file**, while
+    `app.searchIndexPath` still names one.
+-   The search is a plain substring match over every string field of an
+    entry, case-insensitive, without ranking, stemming or typo tolerance.
+
+## 🧩 Compatibility
+
+-   **Nera** (`@nera-static/core`): **4.13.0 or later**, for the `getAssets`
+    hook that copies the browser script into `public/`. On an older core the
+    build stops with a message naming the required version. The `theme/`
+    folder layout used in the examples above is what `nera new` scaffolds.
+-   **Node.js**: 22.12.0 or later, like `@nera-static/core`.
+-   **`@nera-static/plugin-utils`**: `^1.10.0`, which brings the shared config
+    reader, logger, language helpers and core check.
+-   **Plugin order**: list the plugin under `end:` in
+    `config/plugin-order.yaml`, so pages other plugins generate are indexed
+    (see [Pages generated by other plugins](#pages-generated-by-other-plugins)).
+-   **Plugin API**: `getAppData()` writes the index and exposes its URL,
+    `getMetaData()` adds each page's index URL when `group_by_lang` is on,
+    `getAssets()` ships the browser script.
 
 ## 🧪 Development
 
 ```bash
 npm install
-npx vitest run
+npm test
 npm run lint
 ```
 
-Tests use [Vitest](https://vitest.dev) and cover:
-
-- Index creation from `pagesData`
-- Correct JSON structure and file writing
-- That `getAppData` stays synchronous and preserves existing `app` values
-- Fallback to `./assets` when `folders.assets` is absent
-- Config-driven field control, custom output filename, and HTML stripping
-- Per-language indexes: partitioning, filename derivation, and that opting out
-  reproduces the single-index output
-- That pages without a `layout` are excluded, and their content never reaches
-  the index
-- The shipped `search.pug` and `search.js`, rendered and run against a DOM,
-  including the exact class names the client emits, the input's accessible
-  name and the optional heading
+`npm test` runs the suite once, `npm run test:watch` in watch mode.
+`npm run lint` runs [`nera-stan`](https://www.npmjs.com/package/@nera-static/stan),
+the Nera style check. The tests cover the config, the index builder, the
+hooks, the template (rendered with Pug, with and without translations), the
+browser script (run against a DOM) and a throwaway site built with the real
+`@nera-static/core` in a temp directory and searched with the built index.
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome. See the
-[Nera contributing guide](https://github.com/seebaermichi/nera/blob/main/CONTRIBUTING.md)
-for plugin development, the hook contract, and local setup.
-
-For this repo specifically:
-
-- `npx vitest run` and `npm run lint` must pass (`npm test` is watch mode).
-- Bump the version and update `CHANGELOG.md` **in the same commit** as the change.
-- Template markup and BEM class names are a **public contract** — users style
-  them from their own CSS, so changing one is a **major** bump.
-- Releases publish from CI on a pushed `v*` tag. Never run `npm publish`.
-
-## 🧑‍💻 Author
-
-Michael Becker  
-[https://github.com/seebaermichi](https://github.com/seebaermichi)
-
-## 🔗 Links
-
-- [Plugin Repository](https://github.com/seebaermichi/nera-plugin-search)
-- [NPM Package](https://www.npmjs.com/package/@nera-static/plugin-search)
-- [Nera Website](https://nera.js.org)
-- [Nera Static Site Generator](https://github.com/seebaermichi/nera)
-
-## 🧩 Compatibility
-
-- **Nera**: v4.3.0+ — v4.2.0 for the `config/plugin-order.yaml` ordering this
-  plugin needs to run last, and v4.3.0 for the `basedir` that makes the
-  `include /vendor/plugin-search/search.pug` form in Usage resolve. On v4.2.x,
-  use the relative include instead. The `theme/` folder layout used in the
-  examples — what `nera new` scaffolds — needs v4.6.0+.
-- **Node.js**: >= 20.0.0
-- **Plugin Utils**: `^1.5.0` — theme-aware publishing of both the template and
-  `search.js` arrived in 1.5.0
-- **Plugin API**: Uses `getAppData()` for index creation and `getMetaData()`
-  to expose each page's index path when `group_by_lang` is enabled
+See the [Nera contributing guide](https://github.com/seebaermichi/nera/blob/main/CONTRIBUTING.md) and the [style guide](https://nera.js.org/docs/style-guide/). For this repo: bump the version and update `CHANGELOG.md` in the same commit as the change, and treat the config keys, the `app.search*` and `meta.searchIndexPath` values, the shape of the index, the template markup with its BEM classes and `data-search-*` attributes, and the script path `/_nera/search.js` as public contract, so changing any of them is a major release. Releases publish from CI on a pushed `v*` tag.
 
 ## 📦 License
 
-MIT
+MIT, see [LICENSE](LICENSE).

@@ -1,7 +1,7 @@
 {
     "name": "@nera-static/plugin-search",
-    "version": "2.4.0",
-    "description": "A plugin for the Nera static site generator that builds a JSON search index and provides a client-side search script.",
+    "version": "3.0.0",
+    "description": "A plugin for the Nera static site generator that builds a JSON search index and ships a client-side search template and script.",
     "main": "index.js",
     "type": "module",
     "exports": {
@@ -66,10 +66,5 @@
         "husky": "^9.1.7",
         "pug": "^3.0.3",
         "vitest": "^5.0.3"
-    },
-    "nera-stan": {
-        "skip": {
-            "structure/readme-outline": "temporary: the README moves to the canonical outline in the release step of the migration"
-        }
     }
 }

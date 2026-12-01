@@ -24,7 +24,7 @@ const DEFAULTS = Object.freeze({
 
 // A list of frontmatter keys (and `content`). Entries that are no text are
 // dropped with one warning; an empty list is taken as written.
-function readFields(value, current, reader) {
+function readFieldNames(value, current, reader) {
     if (!Array.isArray(value)) return reader.bad('fields', value, current)
     const fields = value.filter(isText).map((field) => field.trim())
     if (fields.length !== value.length) {
@@ -46,7 +46,7 @@ const readFlag = (key) => (value, current, reader) =>
     typeof value === 'boolean' ? value : reader.bad(key, value, current)
 
 const READERS = {
-    fields: readFields,
+    fields: readFieldNames,
     strip_html: readFlag('strip_html'),
     output_filename: readOutputFilename,
     group_by_lang: readFlag('group_by_lang'),
