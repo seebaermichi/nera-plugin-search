@@ -304,8 +304,9 @@ include_script: true
     attribute on raw HTML: `<aside data-search-ignore>…</aside>`.
 -   `output_filename`: a relative file path with `/` separators that stays
     inside the assets folder, such as `data/pages.json`. A leading `/`, a
-    path that climbs out with `..` or a folder (`data/`) is refused with a
-    warning.
+    path that climbs out with `..`, a folder (`data/`) or a path with a
+    backslash (`data\pages.json`) is refused with a warning. Spaces around
+    the value are dropped and the path is tidied, so `./a.json` is `a.json`.
 -   `group_by_lang`, `show_title`, `include_script` and `strip_html` take
     `true` or `false`.
 
@@ -521,7 +522,7 @@ them fails the build; the key keeps its default.
 | `invalid group_by_lang "yes", using false` | `strip_html`, `group_by_lang`, `show_title` or `include_script` is not `true` or `false` | write `true` or `false`, unquoted |
 | `invalid fields "title", using ["title","excerpt","content","href"]` | `fields` is not a list | write it as a YAML list |
 | `ignoring fields entries that are not non-empty strings` | an entry of `fields` is empty or no text | remove it |
-| `invalid output_filename "/search.json", using "search-index.json"` | no relative file path inside the assets folder | write it without a leading `/` and without `..` |
+| `invalid output_filename "/search.json", using "search-index.json"` | no relative file path inside the assets folder | write it without a leading `/`, without `..` and with `/` instead of `\` |
 | `expected a mapping at the top level, using defaults` | the file is a list or a single value | write `key: value` lines |
 
 On a core older than 4.13.0 the build stops instead:

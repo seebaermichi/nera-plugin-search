@@ -34,9 +34,11 @@ function readFieldNames(value, current, reader) {
 }
 
 // The index file's path below the assets folder, which is also its URL: a
-// relative file path with `/` separators that stays inside that folder.
+// relative file path with `/` separators that stays inside that folder. A `\`
+// is refused: Windows reads it as a separator, so `..\x.json` would leave the
+// folder there, and in a URL it is no separator at all.
 function readOutputFilename(value, current, reader) {
-    const file = isText(value) ? path.posix.normalize(value.trim()) : ''
+    const file = isText(value) && !value.includes('\\') ? path.posix.normalize(value.trim()) : ''
     const inside = file !== '' && !file.endsWith('/') && isInside('/assets', path.posix.resolve('/assets', file), { self: false })
     return inside ? file : reader.bad('output_filename', value, current)
 }

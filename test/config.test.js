@@ -67,6 +67,13 @@ describe('normalizeConfig', () => {
         })
     })
 
+    it('reads a field written with spaces around it as the field itself', () => {
+        expect(read({ fields: [' title ', 'content'] })).toEqual({
+            config: { ...defaults(), fields: ['title', 'content'] },
+            warnings: [],
+        })
+    })
+
     it('takes an empty fields list as written', () => {
         expect(read({ fields: [] })).toEqual({ config: { ...defaults(), fields: [] }, warnings: [] })
     })
@@ -94,6 +101,9 @@ describe('normalizeConfig', () => {
     it.each([
         ['custom-index.json', 'custom-index.json'],
         [' data/pages.json ', 'data/pages.json'],
+        [' x.json ', 'x.json'],
+        ['./a.json', 'a.json'],
+        ['a//b.json', 'a/b.json'],
         ['./data/../pages.json', 'pages.json'],
         ['searchdata', 'searchdata'],
         ['..index.json', '..index.json'],
@@ -108,6 +118,9 @@ describe('normalizeConfig', () => {
         ['/search-index.json'],
         ['../search-index.json'],
         ['data/../../x.json'],
+        ['..\\x.json'],
+        ['data\\pages.json'],
+        ['C:\\site\\x.json'],
         ['data/'],
         ['.'],
         ['   '],

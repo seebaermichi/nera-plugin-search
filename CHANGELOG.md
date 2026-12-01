@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   `strip_html`, `group_by_lang`, `show_title` and `include_script` take `true` or `false`; any other value keeps the default and now says so in a warning. The result is what 2.x did for every value but a falsy non-boolean `strip_html` (`strip_html: 0`, `strip_html: ""`), which used to turn stripping off and now keeps it on.
 -   A page counts as rendered when it has a non-blank `layout` and an `href`, the rule every Nera plugin shares; 2.x looked at `layout` alone. Nera gives every page an `href`, so the index of a site is unchanged.
 -   The languages of `app.searchIndexPaths` are ordered by code unit instead of by the machine's locale. For lower-case language codes the order is the same.
+-   `output_filename` is read without the spaces around it and as a tidied path: `./a.json` and `a//b.json` gave the index URLs `/./a.json` and `/a//b.json` and now give `/a.json` and `/a/b.json`, and a quoted `" x.json "` wrote a file with those spaces in its name and now writes `x.json` (see Migration, step 5).
+-   Entries of `fields` are read without the spaces around them: a quoted `" title "` named no field in 2.x, so the entries were built without `title`; now it is `title`.
 -   The package entry exports only the hooks `getAppData`, `getMetaData` and `getAssets`; the logic lives in `src/`. The index files, `app.searchIndexPath`, `app.searchIndexPaths`, `app.searchShowTitle`, `app.searchIncludeScript`, `meta.searchIndexPath`, the template's markup, its BEM classes and its `data-search-*` attributes are unchanged. The browser script is the same code, in `assets/search.js` instead of `views/search.js`.
 -   README follows the outline every Nera plugin README uses: a key table under Configuration, the sections "Multilingual sites", "What gets indexed", "Warnings" and "Known limitations", no Author and Links sections.
 -   Internal: the tests use `@nera-static/test-utils` and build a site through `@nera-static/core`, and `npm run lint` runs `nera-stan`. `npm test` now runs the suite once; `npm run test:watch` watches.
@@ -26,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
--   An `output_filename` that does not stay inside the assets folder (a leading `/`, a path climbing out with `..`, a folder such as `data/`) is refused with a warning and the default `search-index.json` is used. Before, `/search-index.json` produced the index URL `//search-index.json`, which a browser reads as another host, and `../x.json` wrote a file outside the assets folder that the site never served.
+-   An `output_filename` that does not stay inside the assets folder (a leading `/`, a path climbing out with `..`, a folder such as `data/`, a path with a backslash such as `..\x.json`, which Windows reads as a separator) is refused with a warning and the default `search-index.json` is used. Before, `/search-index.json` produced the index URL `//search-index.json`, which a browser reads as another host, and `../x.json` wrote a file outside the assets folder that the site never served.
 -   `fields: title` (a string instead of a list) no longer builds an index of empty entries; it warns and keeps the default list.
 
 ### Removed
@@ -60,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     The same goes for a template of your own that loads the script, and for a site that set `include_script: false` and loads it elsewhere, e.g. in a theme's `scripts-extra` partial: change `/js/search.js` to `/_nera/search.js` there. If you do none of this, search keeps working with the 2.x script in your site, which no upgrade updates.
 3.  If you edited your copy of `search.js`, keep it instead of deleting it, keep loading it from its own path and set `include_script: false` if the shipped template is in use. It stays yours; the script in `/_nera/search.js` is then simply not loaded.
 4.  Run a build and read its warnings: a typo in `config/search.yaml` that 2.x ignored is now named. The values to check are the four switches, which must be `true` or `false`, unquoted.
+5.  Only if `output_filename` was quoted with spaces around it (`" x.json "`): the index is now written without them, so delete the old file with the spaces in its name from your assets folder, or every build keeps copying that outdated index into `public/`. With `group_by_lang` there is one such file per language.
 
 ## [2.4.0] - 2026-11-25
 
