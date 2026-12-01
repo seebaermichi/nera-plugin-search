@@ -1,3 +1,16 @@
+// Browser script of plugin-search. Every build copies it to
+// public/_nera/search.js, where the search template loads it. It fetches the
+// index the template names (`data-search-index`), matches the query against
+// every string field and renders the results into the list the input names
+// (`data-results`). It holds no configuration: everything comes from the
+// template's `data-search-*` attributes.
+//
+// A classic script, so a site can load it from its own `script` tag as it is.
+// It therefore cannot import `@nera-static/plugin-utils`: `escapeHtml` and
+// `escapeRegExp` below are the browser side of that package's `/html`
+// helpers, the only copy a browser gets, and test/client-helpers.test.js
+// holds them to the same output.
+
 // The index URL comes from the template (`data-search-index`), which knows the
 // configured `output_filename`. The literal below is only a fallback for a
 // page whose template predates that attribute.

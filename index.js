@@ -3,9 +3,12 @@
 // `getAppData` reads config/search.yaml from the site, writes one index (or one
 // per language) into the site's assets folder and tells the shipped view where
 // it is. `getMetaData` adds each page its own language's index when the site
-// groups by language. Both hooks are synchronous; the work lives in src/.
+// groups by language. `getAssets` ships the browser script the view loads. All
+// hooks are synchronous; the work lives in src/.
+import { assertCoreVersion } from '@nera-static/plugin-utils/guard'
 import { createLogger } from '@nera-static/plugin-utils/log'
 import { pageLang, siteLang } from '@nera-static/plugin-utils/lang'
+import { assetEntries } from './src/assets.js'
 import { loadConfig } from './src/config.js'
 import { buildIndexes, indexFilename } from './src/index-builder.js'
 import { assetsFolder, writeIndexes } from './src/index-files.js'
@@ -15,12 +18,19 @@ const log = createLogger('plugin-search')
 /**
  * Writes the search index and adds `app.searchIndexPath`,
  * `app.searchIndexPaths`, `app.searchShowTitle` and `app.searchIncludeScript`,
- * keeping every other `app` key.
+ * keeping every other `app` key. Fails the build on a core too old to call
+ * `getAssets`: the page would render, but its script would never reach
+ * `public/`.
  *
  * @param {{ app?: object, pagesData?: Array<{ meta: object, content: string }> }} [data]
  * @returns {object}
  */
 export function getAppData({ app = {}, pagesData = [] } = {}) {
+    assertCoreVersion({
+        plugin: 'plugin-search',
+        from: import.meta.url,
+        why: 'the getAssets hook, which ships the search script',
+    })
     const config = loadConfig({ app, warn: log.warn })
     const indexes = buildIndexes(pagesData, app, config)
 
@@ -66,4 +76,13 @@ export function getMetaData({ app = {}, pagesData = [] } = {}) {
             searchIndexPath: `/${indexFilename(pageLang(meta, app), defaultLang, config)}`,
         },
     }))
+}
+
+/**
+ * Ships the browser script: `search.js` to `public/_nera/`.
+ *
+ * @returns {{ from: string, to: string }[]}
+ */
+export function getAssets() {
+    return assetEntries()
 }

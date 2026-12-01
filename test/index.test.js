@@ -2,7 +2,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { captureConsole, useSiteCwd, writeFiles } from '@nera-static/test-utils'
-import { getAppData, getMetaData } from '../index.js'
+import * as plugin from '../index.js'
+import { SCRIPT } from './helpers.js'
+
+const { getAppData, getMetaData, getAssets } = plugin
 
 // The hooks as core calls them, in a temporary site: the plugin reads its
 // config from the site root and writes the index into the site's assets folder.
@@ -29,6 +32,48 @@ const writeConfig = (yaml) => writeFiles(cwd, { 'config/search.yaml': yaml })
 
 beforeEach(() => {
     cwd = useSiteCwd()
+})
+
+describe('plugin hooks', () => {
+    it('exports the three hooks and nothing else', () => {
+        expect(Object.keys(plugin).sort()).toEqual(['getAppData', 'getAssets', 'getMetaData'])
+    })
+
+    it('exports synchronous hooks', () => {
+        for (const hook of Object.values(plugin)) expect(hook.constructor.name).toBe('Function')
+    })
+})
+
+describe('the core guard', () => {
+    const withCore = (version) => writeFiles(cwd, {
+        'node_modules/@nera-static/core/package.json': JSON.stringify({ name: '@nera-static/core', version }),
+    })
+
+    it('fails the build on a core without the getAssets hook, before writing an index', () => {
+        withCore('4.12.0')
+
+        expect(() => getAppData({ app: {}, pagesData })).toThrow(
+            'plugin-search: @nera-static/core 4.12.0 is too old; it needs >= 4.13.0 ' +
+                '(the getAssets hook, which ships the search script).',
+        )
+        expect(fs.existsSync(path.join(cwd, 'assets'))).toBe(false)
+    })
+
+    it('passes on the first core with the hook', () => {
+        withCore('4.13.0')
+
+        expect(() => getAppData({ app: {}, pagesData })).not.toThrow()
+    })
+})
+
+describe('getAssets', () => {
+    it('ships the browser script to _nera/search.js, whatever the config says', () => {
+        const expected = [{ from: SCRIPT, to: '_nera/search.js' }]
+
+        expect(getAssets()).toEqual(expected)
+        writeConfig('include_script: false\n')
+        expect(getAssets({ app: {}, pagesData })).toEqual(expected)
+    })
 })
 
 describe('getAppData', () => {

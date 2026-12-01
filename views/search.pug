@@ -28,6 +28,7 @@
     ul.search__results(data-search__results)
 
 //- `include_script: false` in config/search.yaml drops the script, for a site
-    that loads `/js/search.js` itself (a theme's `scripts-extra` seam).
+    that loads `/_nera/search.js` itself (a theme's `scripts-extra` seam).
+    The build copies the script there; it is not published into the site.
 if !(app && app.searchIncludeScript === false)
-    script(src='/js/search.js')
+    script(src='/_nera/search.js')
