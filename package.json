@@ -21,6 +21,7 @@
         "bin",
         "config",
         "index.js",
+        "src",
         "views",
         "CHANGELOG.md"
     ],
@@ -64,9 +65,7 @@
     },
     "nera-stan": {
         "skip": {
-            "structure/plugin-tree": "temporary: src/ arrives with the refactor step of the migration",
-            "structure/readme-outline": "temporary: the README moves to the canonical outline in the release step of the migration",
-            "nera/test-no-chdir": "temporary: the hook tests move to useSiteCwd with the refactor step of the migration"
+            "structure/readme-outline": "temporary: the README moves to the canonical outline in the release step of the migration"
         }
     }
 }

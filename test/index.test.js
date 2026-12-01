@@ -1,14 +1,15 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import path from 'node:path'
 import fs from 'node:fs'
-import os from 'node:os'
+import path from 'node:path'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { captureConsole, useSiteCwd, writeFiles } from '@nera-static/test-utils'
 import { getAppData, getMetaData } from '../index.js'
 
+// The hooks as core calls them, in a temporary site: the plugin reads its
+// config from the site root and writes the index into the site's assets folder.
 let cwd
-let originalCwd
 
-// Every fixture page carries a `layout`: the generator renders only those, and
-// since 2.0.0 the index covers only pages that will exist.
+// Every fixture page carries a `layout`: core renders only those, and since
+// 2.0.0 the index covers only pages that will exist.
 const pagesData = [
     {
         meta: {
@@ -24,26 +25,13 @@ const pagesData = [
 const readIndex = (file = 'search-index.json') =>
     JSON.parse(fs.readFileSync(path.join(cwd, 'assets', file), 'utf-8'))
 
-const writeConfig = (yaml) => {
-    fs.mkdirSync(path.join(cwd, 'config'), { recursive: true })
-    fs.writeFileSync(path.join(cwd, 'config/search.yaml'), yaml, 'utf-8')
-}
+const writeConfig = (yaml) => writeFiles(cwd, { 'config/search.yaml': yaml })
 
-// Every test runs in its own temp cwd: the plugin reads config from
-// process.cwd() and writes the index relative to it, so running in the repo
-// would both pick up the shipped config and litter the working tree.
 beforeEach(() => {
-    originalCwd = process.cwd()
-    cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'nera-search-'))
-    process.chdir(cwd)
+    cwd = useSiteCwd()
 })
 
-afterEach(() => {
-    process.chdir(originalCwd)
-    fs.rmSync(cwd, { recursive: true, force: true })
-})
-
-describe('plugin-search getAppData()', () => {
+describe('getAppData', () => {
     it('creates search-index.json with expected content', () => {
         const app = { folders: { assets: './assets' } }
 
@@ -213,9 +201,81 @@ describe('plugin-search getAppData()', () => {
     })
 })
 
+describe('config warnings', () => {
+    const app = { lang: 'en' }
+
+    it('warns through the shared logger and keeps the default', () => {
+        const warnings = captureConsole('warn')
+        writeConfig('group_by_lang: yes please\nindex: x.json\n')
+
+        const result = getAppData({ app, pagesData })
+
+        expect(warnings()).toEqual([
+            '⚠️ plugin-search: config/search.yaml: invalid group_by_lang "yes please", using false',
+            '⚠️ plugin-search: config/search.yaml: ignoring unknown key "index"',
+        ])
+        expect(result.searchIndexPaths).toEqual({ en: '/search-index.json' })
+    })
+
+    it('does not repeat them from getMetaData', () => {
+        const warnings = captureConsole('warn')
+        writeConfig('group_by_lang: yes please\n')
+
+        expect(getMetaData({ app, pagesData })).toBe(pagesData)
+        expect(warnings()).toEqual([])
+    })
+
+    it('stays silent for a valid file and for none', () => {
+        const warnings = captureConsole('warn')
+
+        getAppData({ app, pagesData })
+        writeConfig('group_by_lang: true\nshow_title: false\n')
+        getAppData({ app, pagesData })
+        getMetaData({ app, pagesData })
+
+        expect(warnings()).toEqual([])
+    })
+})
+
+describe('site folders', () => {
+    it('reads the config from app.folders.config in both hooks', () => {
+        writeFiles(cwd, { 'settings/search.yaml': 'group_by_lang: true\noutput_filename: pages.json\n' })
+        const app = { lang: 'en', folders: { config: 'settings' } }
+        const pages = [...pagesData, { meta: { href: '/de/a', lang: 'de', layout: 'l.pug' }, content: '' }]
+
+        expect(getAppData({ app, pagesData: pages }).searchIndexPaths).toEqual({
+            de: '/pages.de.json',
+            en: '/pages.json',
+        })
+        expect(getMetaData({ app, pagesData: pages })[1].meta.searchIndexPath).toBe('/pages.de.json')
+    })
+
+    it('writes into an absolute app.folders.assets, as core passes it', () => {
+        const assets = path.join(cwd, 'theme/assets')
+
+        getAppData({ app: { folders: { assets } }, pagesData })
+
+        expect(fs.existsSync(path.join(assets, 'search-index.json'))).toBe(true)
+        expect(fs.existsSync(path.join(cwd, 'assets'))).toBe(false)
+    })
+
+    it('writes no file and still returns the paths for a site without pages', () => {
+        const result = getAppData()
+
+        expect(result).toEqual({
+            searchIndexPath: '/search-index.json',
+            searchIndexPaths: {},
+            searchShowTitle: true,
+            searchIncludeScript: true,
+        })
+        expect(fs.existsSync(path.join(cwd, 'assets'))).toBe(false)
+        expect(getMetaData()).toEqual([])
+    })
+})
+
 // The shipped template keeps its own `h1` unless the site opts out, so a site
 // without the key renders exactly what it did before 2.3.0.
-describe('plugin-search show_title', () => {
+describe('show_title', () => {
     const app = { folders: { assets: './assets' } }
 
     it('sets searchShowTitle to true without a config file', () => {
@@ -252,7 +312,7 @@ describe('plugin-search show_title', () => {
 
 // The shipped template loads its client unless the site opts out, so a site
 // without the key renders exactly what it did before 2.4.0.
-describe('plugin-search include_script', () => {
+describe('include_script', () => {
     const app = { folders: { assets: './assets' } }
 
     it('sets searchIncludeScript to true without a config file', () => {
@@ -297,7 +357,7 @@ describe('plugin-search include_script', () => {
 // and plugins run before it. Indexing a page the generator will not render
 // gives results that 404, and publishes the body text of a layout-less draft
 // in a JSON file that *is* copied into public/.
-describe('plugin-search skips pages the generator will not render', () => {
+describe('pages core will not render', () => {
     const draft = {
         meta: { title: 'Unpublished draft', href: '/draft' },
         content: '<p>Confidential until launch</p>',
@@ -394,7 +454,7 @@ const multilingualPages = [
 const listIndexes = () =>
     fs.readdirSync(path.join(cwd, 'assets')).sort()
 
-describe('plugin-search group_by_lang', () => {
+describe('group_by_lang', () => {
     beforeEach(() => {
         writeConfig('group_by_lang: true\n')
     })
@@ -524,7 +584,7 @@ describe('plugin-search group_by_lang', () => {
 })
 
 // Opting out must be indistinguishable from the version before the feature.
-describe('plugin-search group_by_lang disabled', () => {
+describe('group_by_lang disabled', () => {
     it('builds one index from every language, without a lang field', () => {
         getAppData({ app, pagesData: multilingualPages })
 
@@ -556,7 +616,7 @@ describe('plugin-search group_by_lang disabled', () => {
     })
 })
 
-describe('plugin-search getMetaData()', () => {
+describe('getMetaData', () => {
     it('returns pagesData untouched when grouping is off', () => {
         const result = getMetaData({ app, pagesData: multilingualPages })
 
