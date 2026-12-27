@@ -1,15 +1,10 @@
 // Builds the search index: which pages go in, under which language, into which
 // file, and what one entry holds. Pure: nothing here reads or writes a file.
 import path from 'node:path'
+import { dropIgnoredElements } from '@nera-static/plugin-utils/html'
 import { pageLang, siteLang } from '@nera-static/plugin-utils/lang'
 import { isRenderedPage } from '@nera-static/plugin-utils/pages'
 import { byString } from '@nera-static/plugin-utils/sort'
-
-const VOID_ELEMENTS = new Set([
-    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta',
-    'source', 'track', 'wbr',
-])
-const IGNORED_OPEN_TAG = /<([a-zA-Z][\w-]*)\b[^>]*?\sdata-search-ignore\b[^>]*>/g
 
 /**
  * `html` without its tags, whitespace collapsed to single spaces. Entities
@@ -20,56 +15,6 @@ const IGNORED_OPEN_TAG = /<([a-zA-Z][\w-]*)\b[^>]*?\sdata-search-ignore\b[^>]*>/
  */
 export function stripHtml(html) {
     return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()
-}
-
-/**
- * `html` without every element marked `data-search-ignore`, its content
- * included.
- *
- * Plugins that add UI text to `content` — a code block's file name and "Copy"
- * button — mark it so the words stay out of the index and its excerpts. The
- * scan counts nested tags of the same name to find the matching close tag;
- * that is enough for the generated HTML it runs on and avoids pulling a full
- * HTML parser into a plugin that otherwise only strips tags.
- *
- * @param {string} html
- * @returns {string}
- */
-export function dropIgnoredElements(html) {
-    let result = ''
-    let rest = html
-    let match
-
-    IGNORED_OPEN_TAG.lastIndex = 0
-
-    while ((match = IGNORED_OPEN_TAG.exec(rest))) {
-        const tag = match[1].toLowerCase()
-        const start = match.index
-        let end = start + match[0].length
-
-        if (!VOID_ELEMENTS.has(tag) && !match[0].endsWith('/>')) {
-            const tags = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi')
-            let depth = 1
-
-            tags.lastIndex = end
-
-            let next
-            while (depth > 0 && (next = tags.exec(rest))) {
-                if (next[1]) depth -= 1
-                else if (!next[0].endsWith('/>')) depth += 1
-                end = next.index + next[0].length
-            }
-
-            // Unclosed: drop to the end rather than index half an element.
-            if (depth > 0) end = rest.length
-        }
-
-        result += rest.slice(0, start)
-        rest = rest.slice(end)
-        IGNORED_OPEN_TAG.lastIndex = 0
-    }
-
-    return result + rest
 }
 
 /**

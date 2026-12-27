@@ -3,7 +3,6 @@ import { defaults } from '../src/config.js'
 import {
     buildIndex,
     buildIndexes,
-    dropIgnoredElements,
     indexFilename,
     pagesByLang,
     stripHtml,
@@ -22,37 +21,6 @@ describe('stripHtml', () => {
 
     it('leaves entities encoded', () => {
         expect(stripHtml('<p>a &amp; b &lt;c&gt;</p>')).toBe('a &amp; b &lt;c&gt;')
-    })
-})
-
-describe('dropIgnoredElements', () => {
-    it('drops a marked element with everything inside it', () => {
-        expect(dropIgnoredElements('<p>a</p><div data-search-ignore>x <div>y</div> z</div><p>b</p>')).toBe('<p>a</p><p>b</p>')
-    })
-
-    it('drops a marked void element alone', () => {
-        expect(dropIgnoredElements('a<img src="x.png" data-search-ignore alt="Logo">b<br data-search-ignore/>c')).toBe('abc')
-    })
-
-    it('reads the attribute with a value and in any case of the tag', () => {
-        expect(dropIgnoredElements('a<SPAN data-search-ignore="">x</span>b')).toBe('ab')
-    })
-
-    it('keeps an element whose attribute only starts like the marker', () => {
-        const html = '<p data-search-ignored-not>kept</p>'
-
-        expect(dropIgnoredElements(html)).toBe(html)
-    })
-
-    it('drops an unclosed marked element to the end', () => {
-        expect(dropIgnoredElements('<p>Text</p><div data-search-ignore>Copy <p>more</p>')).toBe('<p>Text</p>')
-    })
-
-    it('gives the same result on a second call', () => {
-        const html = 'a<b data-search-ignore>x</b>c<i data-search-ignore>y</i>d'
-
-        expect(dropIgnoredElements(html)).toBe('acd')
-        expect(dropIgnoredElements(html)).toBe('acd')
     })
 })
 

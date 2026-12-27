@@ -1,6 +1,6 @@
 {
     "name": "@nera-static/plugin-search",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "description": "A plugin for the Nera static site generator that builds a JSON search index and ships a client-side search template and script.",
     "main": "index.js",
     "type": "module",
@@ -56,7 +56,7 @@
         "@nera-static/core": ">=4.13.0"
     },
     "dependencies": {
-        "@nera-static/plugin-utils": "^1.10.0"
+        "@nera-static/plugin-utils": "^1.19.0"
     },
     "devDependencies": {
         "@nera-static/core": "^4.20.0",
